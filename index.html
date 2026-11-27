@@ -250,7 +250,8 @@ const SOURCES = {
         const ii = p.imageinfo?.[0]; if(!ii) continue;
         const fullU = ii.thumburl || ii.url;
         const thumbU = /\/1920px-/.test(fullU) ? fullU.replace('/1920px-', '/500px-') : fullU;
-        all.push({thumb:thumbU, full:fullU, orig:ii.url, w:ii.width, h:ii.height,
+        const origU = ii.width > 3840 && /\/1920px-/.test(fullU) ? fullU.replace('/1920px-', '/3840px-') : ii.url;
+        all.push({thumb:thumbU, full:fullU, orig:origU, w:ii.width, h:ii.height,
           title:p.title.replace(/^File:/,'').replace(/\.\w+$/,''), sub:'維基共享資源', page:ii.descriptionurl, tag:'stage'});
       }
     }
@@ -368,7 +369,7 @@ const ed = {img:null, ratio:store.get('ratio','1x1'), mode:store.get('mode','cov
 function segHTML(list, val){ return list.map(o => `<button type="button" data-v="${o.id}" aria-pressed="${o.id===val}">${o.name}</button>`).join(''); }
 function loadCORS(it){
   const w = worker();
-  const big = it.orig && it.orig !== it.full ? [wsrv(it.orig) + '&w=4000&h=4000&fit=inside&we'] : [];
+  const big = it.orig && it.orig !== it.full ? [wsrv(it.orig) + '&w=4000&h=4000&fit=inside&we', it.orig] : [];
   const cands = [...big, wsrv(it.full), ...(w ? [`${w}/img?u=${enc(it.full)}`] : []), it.full, wsrv(it.thumb), it.thumb];
   return new Promise((res, rej) => {
     let k = 0;
