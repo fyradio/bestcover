@@ -72,6 +72,10 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 .ed{display:none;flex:1;flex-direction:column;align-items:center;gap:10px;padding:6px 12px 16px;overflow:auto}
 .lb.edit .stage,.lb.edit .bot,.lb.edit .note{display:none}
 .lb.edit .ed{display:flex}
+.er{display:none;flex:1;flex-direction:column;align-items:center;gap:10px;padding:6px 12px 16px;overflow:auto}
+.lb.erase .stage,.lb.erase .bot,.lb.erase .note{display:none}.lb.erase .er{display:flex}
+.er canvas{touch-action:none;border-radius:6px;box-shadow:0 0 0 1px var(--line);cursor:crosshair;background:#000}
+.er input[type=range]{width:min(300px,60vw);accent-color:var(--acc)}
 .ed canvas{background:#000;border-radius:6px;touch-action:none;cursor:grab;box-shadow:0 0 0 1px var(--line)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .seg button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
@@ -100,6 +104,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <button class="btn" id="go" type="button">開始</button>
     <button class="btn ghost" id="clip" type="button">從剪貼簿貼上</button>
     <label class="btn ghost" style="cursor:pointer">上傳照片／影片<input id="file" type="file" accept="image/*,video/*" multiple hidden></label>
+    <button class="btn ghost" id="clr" type="button">清空網址欄</button>
   </div>
   <p id="msg" role="status"></p>
   <div class="kk" id="kk" hidden>
@@ -128,7 +133,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="top"><div class="t" id="lbT"></div><button class="btn ghost" id="lbX" type="button">✕ 關閉</button></div>
   <div class="stage" id="stage"><img id="lbImg" alt=""><button class="nav p" id="prev" type="button" aria-label="上一張">‹</button><button class="nav n" id="next" type="button" aria-label="下一張">›</button></div>
   <div class="note" id="lbNote"></div>
-  <div class="bot"><button class="btn" id="toEd" type="button">✂ 裁成 IG／手機尺寸</button><a class="btn ghost" id="lbOrig" target="_blank" rel="noopener">開原圖</a><a class="btn ghost" id="lbPage" target="_blank" rel="noopener">來源網頁</a></div>
+  <div class="bot"><button class="btn" id="toEd" type="button">✂ 裁成 IG／手機尺寸</button><button class="btn ghost" id="toEr" type="button">去文字／橡皮擦</button><a class="btn ghost" id="lbOrig" target="_blank" rel="noopener">開原圖</a><a class="btn ghost" id="lbPage" target="_blank" rel="noopener">來源網頁</a></div>
+  <div class="er" id="er">
+    <div class="warn" id="erMsg">用手指把要去掉的文字塗滿（紅色），再按「消除」</div>
+    <canvas id="erCv" width="300" height="300"></canvas>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px">筆刷 <input type="range" id="brush" min="6" max="120" value="36"></label>
+    <div class="seg"><button class="btn" id="erRun" type="button">消除</button><button id="erUndo" type="button">復原</button><button id="erClear" type="button">清除筆跡</button><button id="erDone" type="button">完成，去裁切</button><button id="erBack" type="button">返回</button></div>
+  </div>
   <div class="ed" id="ed">
     <div class="seg" id="ratios"></div>
     <canvas id="cv" width="300" height="300"></canvas>
@@ -216,7 +227,7 @@ let cur = -1;
 function vis(){ return state.items.map((it,i) => i); }
 function openLB(i){
   cur = i; const it = state.items[i]; const lb = $('lb');
-  lb.classList.add('on'); lb.classList.remove('edit'); document.body.style.overflow = 'hidden';
+  lb.classList.add('on'); lb.classList.remove('edit','erase'); document.body.style.overflow = 'hidden';
   $('lbT').innerHTML = `${esc(it.title)}<small>${esc(it.sub)}</small>`;
   $('lbOrig').href = it.full; $('lbPage').href = it.page || it.full; $('lbPage').style.display = it.page ? '' : 'none';
   $('lbNote').textContent = '載入原圖中…';
@@ -233,7 +244,7 @@ function openLB(i){
   pre.onerror = () => { if(cur !== i) return; k++; if(k < tries.length) pre.src = tries[k]; else $('lbNote').textContent = '原網站不讓外連大圖，先顯示縮圖；可按「來源網頁」看原圖'; };
   pre.src = tries[0];
 }
-function closeLB(){ $('lb').classList.remove('on','edit'); document.body.style.overflow = ''; cur = -1; }
+function closeLB(){ $('lb').classList.remove('on','edit','erase'); document.body.style.overflow = ''; cur = -1; }
 function step(d){ const v = vis(); const p = v.indexOf(cur); if(p < 0) return; const n = v[(p + d + v.length) % v.length]; openLB(n); }
 
 // ===== 裁切輸出 =====
@@ -354,8 +365,8 @@ $('modes').addEventListener('click', e => { const b = e.target.closest('[data-v]
 window.addEventListener('resize', () => { if($('lb').classList.contains('edit')) paint(); });
 document.addEventListener('keydown', e => {
   if(!$('lb').classList.contains('on')) return;
-  if(e.key === 'Escape'){ $('lb').classList.contains('edit') ? $('lb').classList.remove('edit') : closeLB(); }
-  if(!$('lb').classList.contains('edit')){ if(e.key === 'ArrowLeft') step(-1); if(e.key === 'ArrowRight') step(1); }
+  if(e.key === 'Escape'){ if($('lb').classList.contains('erase')) $('lb').classList.remove('erase'); else if($('lb').classList.contains('edit')) $('lb').classList.remove('edit'); else closeLB(); }
+  if(!$('lb').classList.contains('edit') && !$('lb').classList.contains('erase')){ if(e.key === 'ArrowLeft') step(-1); if(e.key === 'ArrowRight') step(1); }
 });
 let sx = null;
 $('stage').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
@@ -539,6 +550,120 @@ document.addEventListener('drop', e => {
   const u = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text') || '';
   if(/https?:/.test(u)){ e.preventDefault(); $('inp').value = u.split('\n')[0]; go(u); }
 });
+// ===== 清空網址欄 =====
+$('clr').onclick = () => { $('inp').value = ''; $('kk').hidden = true; say(''); $('inp').focus(); };
+
+// ===== 智能橡皮擦（MI-GAN，在瀏覽器裡跑，圖片不上傳） =====
+const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js';
+const MODEL_URL = 'https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx';
+const ER_MAX = 2560;               // 工作圖最長邊（手機記憶體考量）
+let session = null, sessionP = null;
+const er = {work:null, mask:null, hist:[], scale:1, it:null, dirty:false};
+function loadScript(src){ return new Promise((res, rej) => { if(window.ort) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('載入失敗')); document.head.appendChild(s); }); }
+async function getSession(){
+  if(session) return session;
+  if(!sessionP) sessionP = (async () => {
+    $('erMsg').textContent = '第一次使用要下載去文字模型（約 28MB），請稍等…';
+    await loadScript(ORT_URL);
+    ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+    ort.env.wasm.numThreads = 1;
+    const r = await fetch(MODEL_URL); if(!r.ok) throw new Error('模型下載失敗 ' + r.status);
+    const total = +r.headers.get('content-length') || 29e6; const rd = r.body.getReader(); const parts = []; let got = 0;
+    for(;;){ const {done, value} = await rd.read(); if(done) break; parts.push(value); got += value.length; $('erMsg').textContent = `下載去文字模型… ${Math.min(99, Math.round(got / total * 100))}%`; }
+    const buf = new Uint8Array(got); let o = 0; for(const p of parts){ buf.set(p, o); o += p.length; }
+    $('erMsg').textContent = '準備模型中…';
+    session = await ort.InferenceSession.create(buf, {executionProviders:['wasm']});
+    return session;
+  })().catch(e => { sessionP = null; throw e; });
+  return sessionP;
+}
+function erPaint(){
+  if(!er.work) return;
+  const cv = $('erCv'), W = er.work.width, H = er.work.height;
+  const maxW = Math.min(window.innerWidth - 24, 900), maxH = Math.max(220, window.innerHeight - 260);
+  const sc = Math.min(maxW / W, maxH / H, 1); er.scale = sc;
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = Math.round(W * sc) + 'px'; cv.style.height = Math.round(H * sc) + 'px';
+  cv.width = Math.round(W * sc * dpr); cv.height = Math.round(H * sc * dpr);
+  const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
+  c.drawImage(er.work, 0, 0, cv.width, cv.height);
+  c.globalAlpha = .5; c.drawImage(er.mask, 0, 0, cv.width, cv.height); c.globalAlpha = 1;
+}
+async function openEr(){
+  const it = state.items[cur]; er.it = it; er.hist = []; er.dirty = false;
+  $('lb').classList.remove('edit'); $('lb').classList.add('erase');
+  $('erMsg').textContent = '載入原圖中…';
+  try{
+    const im = await loadCORS(it);
+    const k = Math.min(1, ER_MAX / Math.max(im.naturalWidth, im.naturalHeight));
+    const w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+    er.work = document.createElement('canvas'); er.work.width = w; er.work.height = h;
+    er.work.getContext('2d').drawImage(im, 0, 0, w, h);
+    er.mask = document.createElement('canvas'); er.mask.width = w; er.mask.height = h;
+    erPaint();
+    $('erMsg').textContent = '用手指把要去掉的文字塗滿（紅色），再按「消除」。可以分幾次塗、多按幾次。';
+    getSession().then(() => { if($('lb').classList.contains('erase') && !er.busy) $('erMsg').textContent = '模型準備好了：塗滿要去掉的文字，按「消除」。'; }).catch(() => {});
+  }catch(e){ $('erMsg').textContent = '這張圖的網站不允許編輯，請換一張或改用上傳。'; }
+}
+// 塗抹
+const erPtr = {down:false, x:0, y:0};
+function erPos(e){ const r = $('erCv').getBoundingClientRect(); return {x:(e.clientX - r.left) / er.scale, y:(e.clientY - r.top) / er.scale}; }
+function erLine(a, b){
+  const c = er.mask.getContext('2d'); c.strokeStyle = '#ff2a2a'; c.fillStyle = '#ff2a2a';
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = +$('brush').value / er.scale;
+  c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x + .01, b.y); c.stroke();
+}
+$('erCv').addEventListener('pointerdown', e => { if(!er.work) return; $('erCv').setPointerCapture(e.pointerId); erPtr.down = true; const p = erPos(e); erLine(p, p); erPtr.last = p; er.dirty = true; erPaint(); });
+$('erCv').addEventListener('pointermove', e => { if(!erPtr.down) return; const p = erPos(e); erLine(erPtr.last, p); erPtr.last = p; erPaint(); });
+['pointerup','pointercancel'].forEach(t => $('erCv').addEventListener(t, () => { erPtr.down = false; }));
+$('erClear').onclick = () => { if(!er.mask) return; er.mask.getContext('2d').clearRect(0, 0, er.mask.width, er.mask.height); erPaint(); };
+$('erUndo').onclick = () => { const prev = er.hist.pop(); if(!prev) { $('erMsg').textContent = '沒有可以復原的了'; return; } er.work.getContext('2d').putImageData(prev, 0, 0); erPaint(); $('erMsg').textContent = '已復原上一步'; };
+$('erRun').onclick = async () => {
+  if(!er.work || er.busy) return;
+  const W = er.work.width, H = er.work.height;
+  const md = er.mask.getContext('2d').getImageData(0, 0, W, H).data;
+  let holes = 0; for(let i = 3; i < md.length; i += 4) if(md[i] > 20) holes++;
+  if(!holes){ $('erMsg').textContent = '請先用手指把要去掉的文字塗紅'; return; }
+  er.busy = true; $('erRun').disabled = true;
+  try{
+    const ses = await getSession();
+    $('erMsg').textContent = '消除中…';
+    await new Promise(r => setTimeout(r, 30));
+    const wd = er.work.getContext('2d').getImageData(0, 0, W, H);
+    const px = wd.data, N = W * H;
+    const img = new Uint8Array(3 * N), msk = new Uint8Array(N);
+    for(let i = 0; i < N; i++){ img[i] = px[i*4]; img[N + i] = px[i*4+1]; img[2*N + i] = px[i*4+2]; msk[i] = md[i*4+3] > 20 ? 0 : 255; }
+    const [inImg, inMask] = ses.inputNames;
+    const feeds = {}; feeds[inImg] = new ort.Tensor('uint8', img, [1, 3, H, W]); feeds[inMask] = new ort.Tensor('uint8', msk, [1, 1, H, W]);
+    const res = await ses.run(feeds);
+    const out = res[ses.outputNames[0]]; const od = out.data;
+    const [, , oh, ow] = out.dims;
+    if(oh !== H || ow !== W) throw new Error(`輸出尺寸不符 ${ow}×${oh}`);
+    er.hist.push(wd); if(er.hist.length > 6) er.hist.shift();
+    const nd = new ImageData(W, H);
+    for(let i = 0; i < N; i++){ nd.data[i*4] = od[i]; nd.data[i*4+1] = od[N + i]; nd.data[i*4+2] = od[2*N + i]; nd.data[i*4+3] = 255; }
+    er.work.getContext('2d').putImageData(nd, 0, 0);
+    er.mask.getContext('2d').clearRect(0, 0, W, H); er.changed = true;
+    erPaint(); $('erMsg').textContent = '完成！還有殘影可以再塗一次按「消除」；滿意了按「完成，去裁切」。';
+  }catch(e){ $('erMsg').textContent = '消除失敗：' + (e.message || e) + '（第一次要能連網下載模型）'; }
+  finally{ er.busy = false; $('erRun').disabled = false; }
+};
+$('erBack').onclick = () => { $('lb').classList.remove('erase'); };
+$('erDone').onclick = async () => {
+  if(!er.work) return;
+  if(er.changed){
+    const b = await new Promise(r => er.work.toBlob(r, 'image/jpeg', 0.95));
+    const it = er.it; const url = URL.createObjectURL(b);
+    if(it.local) try{ URL.revokeObjectURL(it.full); }catch(e){}
+    Object.assign(it, {full:url, thumb:url, orig:null, local:true, w:er.work.width, h:er.work.height, hd:er.work.width >= 1000 || er.work.height >= 1000, sub:(it.sub || '') + '・已去文字'});
+    const card = document.querySelector(`.card[data-i="${state.items.indexOf(it)}"] img`); if(card) card.src = url;
+    $('lbImg').src = url;
+  }
+  er.changed = false; $('lb').classList.remove('erase'); openEd();
+};
+$('toEr').onclick = openEr;
+window.addEventListener('resize', () => { if($('lb').classList.contains('erase')) erPaint(); });
+
 // 網址帶 ?u=… 時直接處理（方便從捷徑或書籤分享進來）
 try{ const u = new URL(location.href).searchParams.get('u'); if(u){ $('inp').value = u; go(u); } }catch(e){}
 }
