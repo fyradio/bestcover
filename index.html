@@ -204,19 +204,37 @@ async function artistNames(q){
   }
   catch(e){ return []; }
 }
+// 依「對到幾個關鍵字」排序，只留最好的那一層；多個字時至少要對到 n-1 個，絕不顯示完全沒對到的
+const toksOf = q => q.toLowerCase().split(/\s+/).filter(Boolean);
+function bestMatches(items, textFn, q){
+  const toks = toksOf(q); const need = toks.length > 1 ? toks.length - 1 : 1;
+  const scored = items.map(it => { const t = norm(textFn(it)); return {it, s: toks.filter(k => t.includes(norm(k))).length}; });
+  const top = Math.max(0, ...scored.map(x => x.s));
+  if(top < need) return {list: [], top, total: toks.length};
+  return {list: scored.filter(x => x.s === top).map(x => x.it), top, total: toks.length};
+}
+const itText = r => `${r.artistName} ${r.trackName} ${r.collectionName}`;
+async function itunesSearch(term){ const d = await jsonp(`https://itunes.apple.com/search?term=${enc(term)}&media=music&entity=song&country=TW&limit=50`); return d.results || []; }
 async function itunesMeta(q){
   if(metaCache.has(q)) return metaCache.get(q);
   const p = (async () => {
-    const d = await jsonp(`https://itunes.apple.com/search?term=${enc(q)}&media=music&entity=song&country=TW&limit=50`);
-    let rs = d.results || [];
-    // 多個關鍵字時，只留下每個字都對得上的結果（避免翻唱、無關單曲混進來）
-    const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
-    { const strict = rs.filter(r => hasAll(`${r.artistName} ${r.trackName} ${r.collectionName}`, q)); if(strict.length) rs = strict; }
+    const toks = toksOf(q);
+    let pool = await itunesSearch(q);
+    let m = bestMatches(pool, itText, q);
+    // 全部對上的找不到 → 每次拿掉一個字再搜（例如歌手欄沒登記合唱的人）
+    if(m.top < toks.length && toks.length > 1){
+      const subs = toks.length <= 4 ? toks.map((_, i) => toks.filter((__, j) => j !== i).join(' ')) : [];
+      const more = await Promise.all(subs.map(t => itunesSearch(t).catch(() => [])));
+      const seen = new Set(); pool = [...pool, ...more.flat()].filter(r => { const k = r.trackId || (r.collectionId + r.trackName); if(seen.has(k)) return false; seen.add(k); return true; });
+      m = bestMatches(pool, itText, q);
+    }
+    const rs = m.list;
+    const missing = m.top < toks.length && rs.length ? toks.filter(k => !rs.some(r => norm(itText(r)).includes(norm(k)))) : [];
     const artists = []; const seenA = new Set();
     for(const r of rs){ if(r.artistName && !seenA.has(r.artistName) && artists.length < 6){ seenA.add(r.artistName); artists.push({name:r.artistName,id:r.artistId}); } }
     let en = '';
     if(artists[0]){ try{ const L = await jsonp(`https://itunes.apple.com/lookup?id=${artists[0].id}&country=US`, 6000); en = L.results?.[0]?.artistName || ''; }catch(e){} }
-    return {rs, artists, en};
+    return {rs, artists, en, missing};
   })();
   metaCache.set(q, p); p.catch(() => metaCache.delete(q));
   return p;
@@ -233,7 +251,7 @@ const SOURCES = {
   }},
   deezer:{name:'Deezer 封面', cats:['all','cover'], async get(q){
     const d = await jsonp(`https://api.deezer.com/search/album?q=${enc(q)}&limit=40&output=jsonp`);
-    return (d.data || []).filter(a => a.cover_xl && hasAll(`${a.title} ${a.artist?.name || ''}`, q)).map(a => ({thumb:a.cover_big, full:a.cover_xl, w:1000, h:1000, hd:true,
+    return bestMatches((d.data || []).filter(a => a.cover_xl), a => `${a.title} ${a.artist?.name || ''}`, q).list.map(a => ({thumb:a.cover_big, full:a.cover_xl, w:1000, h:1000, hd:true,
       title:a.title, sub:`${a.artist?.name || ''}・Deezer`, page:a.link, tag:'cover'}));
   }},
   deezerArtist:{name:'歌手照片', cats:['all','photo'], async get(q){
@@ -327,8 +345,9 @@ async function search(){
   // 歌手膠囊
   itunesMeta(q).then(m => {
     if(run !== state.run) return;
-    $('artists').innerHTML = m.artists.length > 1 || (m.artists[0] && !q.includes(m.artists[0].name))
-      ? `<b>舞台照、寫真用的歌手：<span style="color:var(--acc2)">${esc(m.artists[0].name)}</span>　不對？點選正確的歌手：</b>` + m.artists.map(a => `<button class="chip" type="button" data-a="${esc(a.name)}">${esc(a.name)}</button>`).join('') : '';
+    const miss = m.missing && m.missing.length ? `<b style="color:var(--acc2)">iTunes 找不到含「${esc(m.missing.join('、'))}」的歌（可能沒登記在歌手欄），先顯示其他關鍵字對得上的。</b><br>` : '';
+    $('artists').innerHTML = miss + (m.artists.length > 1 || (m.artists[0] && !q.includes(m.artists[0].name))
+      ? `<b>舞台照、寫真用的歌手：<span style="color:var(--acc2)">${esc(m.artists[0].name)}</span>　不對？點選正確的歌手：</b>` + m.artists.map(a => `<button class="chip" type="button" data-a="${esc(a.name)}">${esc(a.name)}</button>`).join('') : '');
   }).catch(() => { $('artists').innerHTML = ''; });
   // Brave 放最前面（最像 Google 圖片），其他照完成順序補上
   const order = keys.sort((a,b) => (b==='brave') - (a==='brave'));
