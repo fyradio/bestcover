@@ -118,9 +118,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <div class="how">
   <div><b>圖片網址</b>在 Google 圖片點開大圖 → 右鍵／長按「複製圖片位址」→ 貼上。Google 圖片頁的網址也可以。</div>
   <div><b>拷貝的照片</b>長按圖片選「拷貝」→ 按「從剪貼簿貼上」。電腦可以直接 Ctrl+V 或把圖片拖進來。</div>
-  <div><b>YouTube</b>分享 → 複製連結 → 貼上，自動抓 4 張 1280×720 畫面（封面、1/4、1/2、3/4 處）。</div>
+  <div><b>YouTube</b>分享 → 複製連結 → 貼上，抓 YouTube 提供的 4 張 1280×720 畫面。要切 32 張：播影片時用手機「螢幕錄影」，再上傳錄影檔。</div>
   <div><b>KKBOX</b>分享 → 複製連結 → 貼上，再輸入歌名，找官方專輯封面。</div>
-  <div><b>影片檔／螢幕錄影</b>按「上傳照片／影片」，拖到想要的那一秒截圖，或自動擷取 12 張，用影片原解析度。</div>
+  <div><b>影片檔／螢幕錄影</b>按「上傳照片／影片」，自動平均切成 32 張，或拖到想要的那一秒截圖，用影片原解析度。</div>
 </div>
 <footer>圖片版權屬於原作者與原網站；裁切輸出請用於個人分享，商業用途請先取得授權。</footer>
 </div>
@@ -146,8 +146,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <video id="vv" controls playsinline muted preload="auto"></video>
   <p id="vidMsg" style="color:var(--acc2);min-height:20px;margin:8px 0"></p>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="btn" id="vidGrab" type="button">擷取目前畫面</button>
-    <button class="btn ghost" id="vidAuto" type="button">自動擷取 12 張</button>
+    <button class="btn" id="vidAuto" type="button">自動擷取 32 張</button>
+    <button class="btn ghost" id="vidGrab" type="button">擷取目前畫面</button>
     <span class="spacer"></span>
     <button class="btn ghost" id="vidDone" type="button">完成，去裁切</button>
   </div>
@@ -202,16 +202,18 @@ function cardHTML(it, i){
     <img loading="lazy" referrerpolicy="no-referrer" src="${esc(it.thumb)}" alt="${esc(it.title)}">
     <span class="meta">${esc(it.title)}<span>${esc(it.sub)}</span></span></button>`;
 }
+// 不保留紀錄：每次貼新的東西，先把上一次的圖清掉
+function clearWall(){ state.items.forEach(it => { if(it.local) try{ URL.revokeObjectURL(it.full); }catch(e){} }); state.items = []; $('wall').innerHTML = ''; $('wallHead').hidden = true; }
 function addItem(it){
   it.title = it.title || '我的圖片'; it.sub = it.sub || ''; it.thumb = it.thumb || it.full;
   state.items.push(it); const i = state.items.length - 1;
-  $('wall').insertAdjacentHTML('afterbegin', cardHTML(it, i));
+  $('wall').insertAdjacentHTML('beforeend', cardHTML(it, i));
   $('wallHead').hidden = false;
   return i;
 }
 // ===== 燈箱 =====
 let cur = -1;
-function vis(){ return state.items.map((it,i) => i).reverse(); }
+function vis(){ return state.items.map((it,i) => i); }
 function openLB(i){
   cur = i; const it = state.items[i]; const lb = $('lb');
   lb.classList.add('on'); lb.classList.remove('edit'); document.body.style.overflow = 'hidden';
@@ -341,7 +343,7 @@ $('cv').addEventListener('wheel', e => { if(!ed.img) return; e.preventDefault();
 // ===== 燈箱／裁切 事件 =====
 $('wall').addEventListener('click', e => { const c = e.target.closest('.card'); if(c) openLB(+c.dataset.i); });
 $('wall').addEventListener('error', e => { if(e.target.tagName === 'IMG'){ const c = e.target.closest('.card'); const it = state.items[+c.dataset.i]; if(!e.target.dataset.retry && !it.local){ e.target.dataset.retry = 1; e.target.src = wsrv(it.thumb); } } }, true);
-$('clear').onclick = () => { state.items.forEach(it => { if(it.local) try{ URL.revokeObjectURL(it.full); }catch(e){} }); state.items = []; $('wall').innerHTML = ''; $('wallHead').hidden = true; };
+$('clear').onclick = clearWall;
 $('lbX').onclick = closeLB; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('toEd').onclick = openEd; $('back').onclick = () => $('lb').classList.remove('edit');
 $('save').onclick = save; $('center').onclick = () => { ed.cx = 0; ed.cy = 0; ed.z = 1; $('zoom').value = 1; paint(); };
@@ -374,7 +376,7 @@ async function openImage(it){
   try{
     const im = await loadCORS(it);
     it.w = im.naturalWidth; it.h = im.naturalHeight; it.hd = it.w >= 1000 || it.h >= 1000;
-    say(''); const i = addItem(it); openLB(i); openEd();
+    say(''); clearWall(); const i = addItem(it); openLB(i); openEd();
   }catch(e){
     say(it.local ? '這個檔案讀不出來，請換一張（建議 JPG／PNG）。'
       : '載入失敗：這可能不是圖片本身的網址。請先點開大圖，在圖片上長按／右鍵選「複製圖片位址」再貼一次；或改用「儲存圖片」再上傳。');
@@ -387,8 +389,8 @@ function openFiles(files){
   const imgs = list.filter(f => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|gif|avif)$/i.test(f.name));
   if(!imgs.length){ say('沒有讀到圖片或影片檔'); return; }
   const items = imgs.map(f => ({full:URL.createObjectURL(f), local:true, title:f.name.replace(/\.\w+$/, ''), sub:'自己上傳'}));
-  items.slice(1).reverse().forEach(it => { const im = new Image(); im.onload = () => { it.w = im.naturalWidth; it.h = im.naturalHeight; }; im.src = it.full; addItem(it); });
-  openImage(items[0]);
+  if(items.length === 1){ openImage(items[0]); return; }
+  clearWall(); const idx = items.map(addItem); say(`已放進 ${items.length} 張，點一張開始裁切。`); openLB(idx[0]);
 }
 
 // ===== YouTube：官方的 4 張高清畫面 =====
@@ -406,8 +408,8 @@ async function openYouTube(id){
   }));
   const out = got.filter(Boolean);
   if(!out.length){ say('抓不到這支影片的畫面，請確認網址正確、影片是公開的。'); return; }
-  say(`抓到 ${out.length} 張畫面。想要其他秒數的畫面：把影片存下來或用螢幕錄影，再按「上傳照片／影片」。`);
-  const idx = out.slice().reverse().map(addItem); openLB(idx[idx.length - 1]);
+  say(`YouTube 只提供這 ${out.length} 張固定畫面。要切 32 張：在手機上播這段影片並「螢幕錄影」，再按「上傳照片／影片」→「自動擷取 32 張」。`);
+  clearWall(); const idx = out.map(addItem); openLB(idx[0]);
 }
 
 // ===== KKBOX：用歌名找官方專輯封面 =====
@@ -440,7 +442,7 @@ async function coverSearch(q){
   }
   if(!out.length){ say(`找不到「${q}」的封面。試試只打歌名，或換成專輯名稱。`); return; }
   say(`找到 ${out.length} 張封面，第一張已打開；其他在下面「我的圖片」。`);
-  const idx = out.slice().reverse().map(addItem); openLB(idx[idx.length - 1]);
+  clearWall(); const idx = out.map(addItem); openLB(idx[0]);
 }
 $('kkGo').onclick = () => coverSearch($('kkName').value);
 $('kkName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); coverSearch($('kkName').value); } });
@@ -448,14 +450,15 @@ $('kkName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventD
 // ===== 影片檔：自己選畫面或自動擷取 =====
 const vv = $('vv'); let vidName = '影片', vidShots = [];
 const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const SHOTS = 32;
 function openVideo(src, name, local){
-  vidName = name; vidShots = [];
+  vidName = name; vidShots = []; clearWall();
   if(local) vv.removeAttribute('crossorigin'); else vv.crossOrigin = 'anonymous';
   vv.src = src; vv.load();
-  $('vidMsg').textContent = '拖到想要的畫面按「擷取目前畫面」，或按「自動擷取 12 張」。';
+  $('vidMsg').textContent = '按「自動擷取 32 張」平均切 32 張；或拖到想要的那一秒按「擷取目前畫面」。';
   $('vid').showModal();
 }
-vv.addEventListener('loadedmetadata', () => { if(vv.videoWidth) $('vidMsg').textContent = `影片 ${vv.videoWidth}×${vv.videoHeight}，長 ${fmtT(vv.duration || 0)}。拖到想要的畫面按「擷取目前畫面」，或按「自動擷取 12 張」。`; });
+vv.addEventListener('loadedmetadata', () => { if(vv.videoWidth) $('vidMsg').textContent = `影片 ${vv.videoWidth}×${vv.videoHeight}，長 ${fmtT(vv.duration || 0)}。按「自動擷取 32 張」平均切 32 張；或拖到想要的那一秒按「擷取目前畫面」。`; });
 vv.addEventListener('error', () => { if(vv.src) $('vidMsg').textContent = '這個影片讀不出來（格式不支援或網站不給讀）。請換成 MP4，或用手機錄螢幕後上傳。'; });
 function seekTo(t){ return new Promise(res => { const on = () => { vv.removeEventListener('seeked', on); setTimeout(res, 80); }; vv.addEventListener('seeked', on); vv.currentTime = Math.max(0, Math.min(t, (vv.duration || 0) - 0.05)); }); }
 async function grabFrame(){
@@ -472,9 +475,9 @@ $('vidGrab').onclick = async () => {
 };
 $('vidAuto').onclick = async () => {
   try{
-    await warm(); const d = vv.duration;
+    clearWall(); vidShots = []; await warm(); const d = vv.duration;
     if(!isFinite(d) || d <= 0){ $('vidMsg').textContent = '讀不到影片長度，請用「擷取目前畫面」。'; return; }
-    for(let i = 1; i <= 12; i++){ $('vidMsg').textContent = `自動擷取中… ${i}/12`; await seekTo(d * i / 13); await grabFrame(); }
+    for(let i = 1; i <= SHOTS; i++){ $('vidMsg').textContent = `自動擷取中… ${i}/${SHOTS}`; await seekTo(d * i / (SHOTS + 1)); await grabFrame(); }
     $('vidMsg').textContent = `已擷取 ${vidShots.length} 張，按「完成，去裁切」挑一張。`;
   }catch(e){ $('vidMsg').textContent = e.name === 'SecurityError' ? '這個網址的影片不允許截圖，請先下載影片再上傳。' : '擷取失敗：' + (e.message || e); }
 };
