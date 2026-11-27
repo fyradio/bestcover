@@ -81,6 +81,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 .ed input[type=range]{width:min(360px,80vw);accent-color:var(--acc)}
 .own-steps{margin:0 0 10px;padding-left:20px;font-size:14px;color:var(--mute)}.own-steps li{margin:4px 0}.own-steps b{color:var(--ink)}
 .own-row{margin:-4px 0 12px}
+#vid{width:min(720px,94vw)}#vv{width:100%;max-height:55vh;background:#000;border-radius:8px;display:block}
 dialog.drag{outline:3px dashed var(--acc);outline-offset:-10px}
 .ed .warn{color:var(--acc2);font-size:13px;min-height:18px;text-align:center}
 /* 設定 */
@@ -99,7 +100,7 @@ dialog p{font-size:14px;color:var(--mute)}
     <div><h1>唱片牆</h1><p class="sub">輸入歌名或歌手，找專輯封面、舞台照、MV 劇照，一鍵裁成 IG／手機尺寸</p></div>
   </div>
   <form class="search" id="f"><input id="q" type="search" placeholder="例如：最後一頁、周杰倫 晴天、告五人" autocomplete="off" enterkeyhint="search"><button class="btn">搜尋</button></form>
-  <div class="row own-row"><button class="btn ghost" id="ownOpen" type="button">＋ 用自己找到的圖片裁切（貼網址／上傳）</button></div>
+  <div class="row own-row"><button class="btn ghost" id="ownOpen" type="button">＋ 用自己找到的圖片或影片裁切（貼網址／上傳）</button></div>
   <div class="tabs" id="tabs" role="group" aria-label="分類"></div>
   <div class="bar">
     <label><input type="checkbox" id="hd"> 只看高清（1000px 以上）</label>
@@ -132,20 +133,34 @@ dialog p{font-size:14px;color:var(--mute)}
 </div>
 
 <dialog id="own">
-  <h3 style="margin:0 0 6px">用自己找到的圖片裁切</h3>
+  <h3 style="margin:0 0 6px">用自己找到的圖片或影片裁切</h3>
   <p>在 Google 圖片（或任何網站）找到喜歡的圖，<b>先點開大圖</b>，再用下面任一種方式放進來，就能裁成 IG／手機尺寸。用的是原圖，不會像截圖那樣失真。</p>
   <ol class="own-steps">
     <li><b>電腦：</b>在圖片上按右鍵「複製圖片位址」→ 貼到下面 →「載入」。也可以直接把圖片拖進這個視窗。</li>
-    <li><b>iPhone／Android：</b>長按圖片選「拷貝」→ 回到這裡按「從剪貼簿貼上」；或長按「儲存到照片」→ 按「選擇照片上傳」。</li>
+    <li><b>iPhone／Android：</b>長按圖片選「拷貝」→ 回到這裡按「從剪貼簿貼上」；或長按「儲存到照片」→ 按「選擇照片／影片上傳」。</li>
+    <li><b>YouTube：</b>按「分享 → 複製連結」貼到下面，會自動抓 4 張高清畫面（封面＋影片 1/4、1/2、3/4 處）。</li>
+    <li><b>想要影片裡指定的那一秒：</b>把影片檔（或螢幕錄影）上傳，可以拖到那一秒截圖，或自動擷取 12 張，用的是影片原解析度。</li>
   </ol>
-  <input id="ownUrl" type="url" inputmode="url" placeholder="貼上圖片網址（https://…）" autocomplete="off">
+  <input id="ownUrl" type="url" inputmode="url" placeholder="貼上圖片網址或 YouTube 影片網址" autocomplete="off">
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px">
     <button class="btn" id="ownLoad" type="button">載入網址</button>
     <button class="btn ghost" id="ownClip" type="button">從剪貼簿貼上</button>
-    <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">選擇照片上傳<input id="ownFile" type="file" accept="image/*" multiple hidden></label>
+    <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">選擇照片／影片上傳<input id="ownFile" type="file" accept="image/*,video/*" multiple hidden></label>
   </div>
   <p id="ownMsg" style="color:var(--acc2);min-height:20px;margin:0 0 8px"></p>
   <div style="display:flex;justify-content:flex-end"><button class="btn ghost" id="ownClose" type="button">關閉</button></div>
+</dialog>
+
+<dialog id="vid">
+  <h3 style="margin:0 0 6px">影片截圖</h3>
+  <video id="vv" controls playsinline muted preload="auto"></video>
+  <p id="vidMsg" style="color:var(--acc2);min-height:20px;margin:8px 0"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn" id="vidGrab" type="button">擷取目前畫面</button>
+    <button class="btn ghost" id="vidAuto" type="button">自動擷取 12 張</button>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="vidDone" type="button">完成，去裁切</button>
+  </div>
 </dialog>
 
 <dialog id="dlg">
@@ -597,6 +612,8 @@ async function openOwn(it){
   }
 }
 function openFiles(files){
+  const vids = [...files].filter(f => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name));
+  if(vids.length){ openVideo(URL.createObjectURL(vids[0]), vids[0].name.replace(/\.\w+$/, ''), true); return; }
   const imgs = [...files].filter(f => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|gif|avif)$/i.test(f.name));
   if(!imgs.length){ $('ownMsg').textContent = '沒有讀到圖片檔'; return; }
   const items = imgs.map(f => ({full:URL.createObjectURL(f), local:true, title:f.name.replace(/\.\w+$/, ''), sub:'自己上傳'}));
@@ -606,7 +623,12 @@ function openFiles(files){
 $('ownOpen').onclick = () => { $('ownMsg').textContent = ''; $('ownUrl').value = ''; $('own').showModal(); };
 $('ownClose').onclick = () => $('own').close();
 $('ownLoad').onclick = () => {
-  const u = cleanUrl($('ownUrl').value);
+  const raw = $('ownUrl').value.trim();
+  const yt = raw.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/|v\/)|youtu\.be\/)([\w-]{11})/);
+  if(yt){ openYouTube(yt[1]); return; }
+  if(/^https?:\/\/\S+\.(mp4|m4v|webm|mov)(\?|$)/i.test(raw)){ openVideo(raw, '影片', false); return; }
+  if(/(instagram|tiktok|facebook|fb\.watch|bilibili|threads|twitter|x\.com)\./i.test(raw)){ $('ownMsg').textContent = '這個網站的影片沒辦法直接抓。請先把影片存到手機（或用螢幕錄影），再按「選擇照片／影片上傳」。'; return; }
+  const u = cleanUrl(raw);
   if(!/^(https?:|data:image\/)/.test(u)){ $('ownMsg').textContent = '請貼上 https:// 開頭的圖片網址'; return; }
   let host = ''; try{ host = new URL(u).hostname; }catch(e){}
   openOwn({full:u, page:/^https?:/.test(u) ? u : '', sub: host ? `自己貼上・${host}` : '自己貼上', local:u.startsWith('data:')});
@@ -627,10 +649,65 @@ $('ownClip').onclick = async () => {
     $('ownMsg').textContent = '剪貼簿裡沒有圖片或網址';
   }catch(e){ $('ownMsg').textContent = '瀏覽器不讓讀剪貼簿：請在上面的框框長按「貼上」，或改用「選擇照片上傳」。'; }
 };
+// ===== YouTube：抓官方的 4 張高清畫面 =====
+async function openYouTube(id){
+  $('ownMsg').textContent = '抓取 YouTube 畫面中…';
+  const watch = `https://www.youtube.com/watch?v=${id}`;
+  let title = 'YouTube 影片';
+  try{ const o = await getJSON(`https://www.youtube.com/oembed?url=${enc(watch)}&format=json`, 5000); if(o.title) title = o.title; }catch(e){}
+  const probe = u => new Promise(res => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = () => res(im.naturalWidth > 120 ? im : null); im.onerror = () => res(null); im.src = u; });
+  const spots = [['maxresdefault','hqdefault','影片封面'],['maxres1','hq1','約 1/4 處'],['maxres2','hq2','約 1/2 處'],['maxres3','hq3','約 3/4 處']];
+  const got = await Promise.all(spots.map(async ([a, b, label]) => {
+    let u = `https://i.ytimg.com/vi/${id}/${a}.jpg`, im = await probe(u);
+    if(!im){ u = `https://i.ytimg.com/vi/${id}/${b}.jpg`; im = await probe(u); }
+    return im ? {full:u, thumb:u, title:`${title}・${label}`, sub:`YouTube 畫面・${im.naturalWidth}×${im.naturalHeight}`, page:watch, w:im.naturalWidth, h:im.naturalHeight, hd:im.naturalWidth >= 1000} : null;
+  }));
+  const out = got.filter(Boolean);
+  if(!out.length){ $('ownMsg').textContent = '抓不到這支影片的畫面，請確認網址正確、影片是公開的。'; return; }
+  $('own').close(); $('ownMsg').textContent = '';
+  const idx = out.map(addOwn); openLB(idx[0]);
+}
+// ===== 影片檔：自己選畫面或自動擷取 =====
+const vv = $('vv'); let vidName = '影片', vidShots = [];
+const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function openVideo(src, name, local){
+  vidName = name; vidShots = [];
+  if(local) vv.removeAttribute('crossorigin'); else vv.crossOrigin = 'anonymous';
+  vv.src = src; vv.load();
+  $('vidMsg').textContent = '拖到想要的畫面按「擷取目前畫面」，或按「自動擷取 12 張」。';
+  if($('own').open) $('own').close();
+  $('vid').showModal();
+}
+vv.addEventListener('loadedmetadata', () => { if(vv.videoWidth) $('vidMsg').textContent = `影片 ${vv.videoWidth}×${vv.videoHeight}，長 ${fmtT(vv.duration || 0)}。拖到想要的畫面按「擷取目前畫面」，或按「自動擷取 12 張」。`; });
+vv.addEventListener('error', () => { $('vidMsg').textContent = '這個影片讀不出來（格式不支援或網站不給讀）。請換成 MP4，或用手機錄螢幕後上傳。'; });
+function seekTo(t){ return new Promise(res => { const on = () => { vv.removeEventListener('seeked', on); setTimeout(res, 80); }; vv.addEventListener('seeked', on); vv.currentTime = Math.max(0, Math.min(t, (vv.duration || 0) - 0.05)); }); }
+async function grabFrame(){
+  if(!vv.videoWidth) throw new Error('not ready');
+  const c = document.createElement('canvas'); c.width = vv.videoWidth; c.height = vv.videoHeight;
+  c.getContext('2d').drawImage(vv, 0, 0);
+  const b = await new Promise((res, rej) => { try{ c.toBlob(x => x ? res(x) : rej(new Error('blob')), 'image/jpeg', 0.95); }catch(e){ rej(e); } });
+  const t = vv.currentTime;
+  vidShots.push(addOwn({full:URL.createObjectURL(b), local:true, title:`${vidName} ${fmtT(t)}`, sub:`影片截圖・${c.width}×${c.height}`, w:c.width, h:c.height, hd:c.width >= 1000 || c.height >= 1000}));
+}
+async function warm(){ try{ await vv.play(); }catch(e){} vv.pause(); }
+$('vidGrab').onclick = async () => {
+  try{ if(!vv.videoWidth) await warm(); vv.pause(); await grabFrame(); $('vidMsg').textContent = `已擷取 ${vidShots.length} 張（${fmtT(vv.currentTime)}）。可以繼續擷取，或按「完成，去裁切」。`; }
+  catch(e){ $('vidMsg').textContent = e.name === 'SecurityError' ? '這個網址的影片不允許截圖，請先下載影片再上傳。' : '影片還沒準備好，按一下播放再試。'; }
+};
+$('vidAuto').onclick = async () => {
+  try{
+    await warm(); const d = vv.duration;
+    if(!isFinite(d) || d <= 0){ $('vidMsg').textContent = '讀不到影片長度，請用「擷取目前畫面」。'; return; }
+    for(let i = 1; i <= 12; i++){ $('vidMsg').textContent = `自動擷取中… ${i}/12`; await seekTo(d * i / 13); await grabFrame(); }
+    $('vidMsg').textContent = `已擷取 ${vidShots.length} 張，按「完成，去裁切」挑一張。`;
+  }catch(e){ $('vidMsg').textContent = e.name === 'SecurityError' ? '這個網址的影片不允許截圖，請先下載影片再上傳。' : '擷取失敗：' + (e.message || e); }
+};
+$('vidDone').onclick = () => { vv.pause(); $('vid').close(); if(vidShots.length) openLB(vidShots[0]); };
+
 // 直接在網頁上貼上（Ctrl+V）或拖進圖片
 document.addEventListener('paste', e => {
-  if($('lb').classList.contains('on') || $('dlg').open) return;
-  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+  if($('lb').classList.contains('on') || $('dlg').open || $('vid').open) return;
+  const files = [...(e.clipboardData?.files || [])].filter(f => /^(image|video)\//.test(f.type));
   if(files.length){ e.preventDefault(); if(!$('own').open) $('own').showModal(); openFiles(files); return; }
   const txt = e.clipboardData?.getData('text') || '';
   if(e.target === $('ownUrl') && /^https?:/.test(txt.trim())) setTimeout(() => $('ownLoad').click(), 0);
