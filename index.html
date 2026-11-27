@@ -3,60 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>唱片牆・歌曲圖片搜尋</title>
+<title>唱片牆・高清裁切</title>
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE 唱片行深夜：照片要跳出來，介面退到後面
-   IDEA 一面掛滿封面與舞台照的唱片牆
-   PICTURE 瀑布牆本身就是主角；燈箱裡直接裁成 IG／手機比例
+   IDEA 一個收件匣：什麼都往這裡貼，出來就是 IG／手機尺寸的原圖
+   PICTURE 貼上區＋「我的圖片」牆；燈箱裡直接裁切
    COLOUR 深炭灰底、暖白字、唱片標籤紅當重點色
    TYPE Noto Sans TC 900 標題＋400 內文 */
 :root{--bg:#141215;--panel:#1f1c21;--line:#332e36;--ink:#f4efe9;--mute:#a89fa6;--acc:#ff5a4e;--acc2:#ffd2c9}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
-button,input,select{font:inherit;color:inherit}
-.wrap{max-width:1400px;margin:0 auto;padding:0 max(3vw,14px)}
-header{padding:28px 0 10px}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(3vw,14px)}
+header{padding:28px 0 6px}
 .brand{display:flex;align-items:center;gap:14px}
 .brand svg{width:54px;height:54px;flex:none;animation:spin 6s linear infinite}
 @media(prefers-reduced-motion:reduce){.brand svg{animation:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:900;letter-spacing:.02em}
+h2{font-size:20px;margin:0}
 .sub{color:var(--mute);margin:4px 0 0;font-size:15px}
-form.search{display:flex;gap:8px;margin:20px 0 14px}
-form.search input{flex:1;height:52px;border-radius:26px;border:2px solid var(--line);background:var(--panel);padding:0 22px;font-size:18px;outline:none}
-form.search input:focus{border-color:var(--acc)}
-.btn{height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
-form.search .btn{height:52px;padding:0 26px;border-radius:26px;font-size:17px}
+.btn{height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--acc);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);font-weight:500}
-.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.tab{flex:none;height:42px;padding:0 18px;border-radius:21px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:500}
-.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 6px;font-size:14px;color:var(--mute)}
-.bar label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink)}
-.bar input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
-.src{display:inline-flex;gap:4px;align-items:center;padding:3px 10px;border-radius:12px;background:var(--panel);font-size:13px}
-.src i{width:7px;height:7px;border-radius:50%;background:var(--mute);display:inline-block}
-.src.ok i{background:#4cd38a}.src.load i{background:#f5c04a}.src.err i{background:var(--acc)}
+.btn:focus-visible,.chip:focus-visible,textarea:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 .spacer{flex:1}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-size:14px}
-.row b{color:var(--mute);font-weight:500;margin-right:2px}
-.chip{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:18px;background:var(--panel);border:1px solid var(--line);text-decoration:none;cursor:pointer;font-size:14px}
-.chip:hover{border-color:var(--acc)}
-.grid{columns:220px;column-gap:12px;margin:14px 0 40px}
+[hidden]{display:none!important}
+.box{margin:18px 0 8px;padding:16px;border:2px dashed var(--line);border-radius:18px;background:var(--panel)}
+.box.drag{border-color:var(--acc)}
+.box textarea{width:100%;min-height:64px;resize:vertical;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:12px 14px;font-size:17px;outline:none}
+.box textarea:focus{border-color:var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts .btn{height:48px;font-size:16px}
+#msg{color:var(--acc2);min-height:22px;margin:10px 2px 0;font-size:15px}
+.kk{margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.kk p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.kk .acts{margin:0;align-items:center}
+.kk input{flex:1 1 200px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:14px 0 6px}
+.how div{padding:12px 14px;border-radius:12px;background:var(--panel);font-size:14px;color:var(--mute);line-height:1.5}
+.how b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.wallhead{display:flex;align-items:center;gap:10px;margin:22px 0 6px}
+.wallhead span{color:var(--mute);font-size:14px}
+.grid{columns:220px;column-gap:12px;margin:10px 0 40px}
 .card{break-inside:avoid;margin:0 0 12px;position:relative;border-radius:10px;overflow:hidden;background:var(--panel);cursor:zoom-in;display:block;width:100%;padding:0;border:0;text-align:left}
 .card img{width:100%;display:block;min-height:80px;background:#2a252c}
-.card .meta{position:absolute;inset:auto 0 0 0;padding:26px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.82));font-size:12.5px;line-height:1.35;opacity:0;transition:opacity .15s}
-.card:hover .meta,.card:focus-visible .meta{opacity:1}
+.card .meta{position:absolute;inset:auto 0 0 0;padding:26px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.82));font-size:12.5px;line-height:1.35}
 .card .meta span{display:block;color:#d9d1d6}
 .badge{position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:6px;font-size:11.5px;font-weight:700;background:rgba(0,0,0,.65)}
 .badge.hd{background:var(--acc);color:#fff}
-.empty{padding:60px 0;text-align:center;color:var(--mute)}
-.empty h2{color:var(--ink);font-size:22px;margin:0 0 10px}
 footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 /* 燈箱 */
 .lb{position:fixed;inset:0;background:#0c0b0d;z-index:20;display:none;flex-direction:column}
@@ -73,23 +71,18 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 /* 裁切編輯器 */
 .ed{display:none;flex:1;flex-direction:column;align-items:center;gap:10px;padding:6px 12px 16px;overflow:auto}
 .lb.edit .stage,.lb.edit .bot,.lb.edit .note{display:none}
-.seg .btn{background:var(--acc);border:0;color:#fff;font-weight:700}.lb.edit .ed{display:flex}
+.lb.edit .ed{display:flex}
 .ed canvas{background:#000;border-radius:6px;touch-action:none;cursor:grab;box-shadow:0 0 0 1px var(--line)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .seg button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.seg .btn{background:var(--acc);border:0;color:#fff;font-weight:700}
 .ed input[type=range]{width:min(360px,80vw);accent-color:var(--acc)}
-.own-steps{margin:0 0 10px;padding-left:20px;font-size:14px;color:var(--mute)}.own-steps li{margin:4px 0}.own-steps b{color:var(--ink)}
-.own-row{margin:-4px 0 12px}
-#vid{width:min(720px,94vw)}#vv{width:100%;max-height:55vh;background:#000;border-radius:8px;display:block}
-dialog.drag{outline:3px dashed var(--acc);outline-offset:-10px}
 .ed .warn{color:var(--acc2);font-size:13px;min-height:18px;text-align:center}
-/* 設定 */
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:min(560px,92vw);padding:22px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
-dialog input{width:100%;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;margin:8px 0}
-dialog p{font-size:14px;color:var(--mute)}
-@media(max-width:600px){form.search .btn{padding:0 18px}#links,#srcs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;width:100%;scrollbar-width:none}#links b{flex:none}#links .chip,#srcs .src{flex:none}.grid{columns:2 140px;column-gap:8px}.card{margin-bottom:8px}.card .meta{opacity:1;font-size:11.5px;padding-top:18px}.nav{display:none}}
+#vid{width:min(720px,94vw);max-width:94vw}#vv{width:100%;max-height:55vh;background:#000;border-radius:8px;display:block}
+@media(max-width:600px){.grid{columns:2 140px;column-gap:8px}.card{margin-bottom:8px}.card .meta{font-size:11.5px;padding-top:18px}.nav{display:none}.acts .btn{flex:1 1 auto}}
 </style>
 </head>
 <body>
@@ -97,29 +90,45 @@ dialog p{font-size:14px;color:var(--mute)}
 <header>
   <div class="brand">
     <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="29" fill="#0b0a0c"/><circle cx="30" cy="30" r="24" fill="none" stroke="#2b262d" stroke-width="1"/><circle cx="30" cy="30" r="19" fill="none" stroke="#2b262d" stroke-width="1"/><circle cx="30" cy="30" r="11" fill="#ff5a4e"/><circle cx="30" cy="30" r="2.2" fill="#141215"/><path d="M12 18a22 22 0 0 1 10-8" stroke="#5a5160" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-    <div><h1>唱片牆</h1><p class="sub">輸入歌名或歌手，找專輯封面、舞台照、MV 劇照，一鍵裁成 IG／手機尺寸</p></div>
+    <div><h1>唱片牆</h1><p class="sub">貼上圖片網址、拷貝的照片、YouTube 或 KKBOX 連結，用原圖裁成 IG／手機尺寸，不失真</p></div>
   </div>
-  <form class="search" id="f"><input id="q" type="search" placeholder="例如：最後一頁、周杰倫 晴天、告五人" autocomplete="off" enterkeyhint="search"><button class="btn">搜尋</button></form>
-  <div class="row own-row"><button class="btn ghost" id="ownOpen" type="button">＋ 用自己找到的圖片或影片裁切（貼網址／上傳）</button></div>
-  <div class="tabs" id="tabs" role="group" aria-label="分類"></div>
-  <div class="bar">
-    <label><input type="checkbox" id="hd"> 只看高清（1000px 以上）</label>
-    <span id="srcs"></span><span class="spacer"></span>
-    <button class="btn ghost" id="set" type="button">⚙ 全網圖片設定</button>
-  </div>
-  <div class="row" id="artists"></div>
-  <div class="row" id="links"></div>
 </header>
-<main class="grid" id="grid"></main>
-<div class="empty" id="empty"><h2>想找哪首歌？</h2><p>試試看：</p><div class="row" style="justify-content:center" id="sugg"></div></div>
-<footer>圖片版權屬於原作者與原網站，本頁只顯示搜尋結果並連回出處。裁切輸出請用於個人分享，商業用途請先取得授權。</footer>
-</div>
 
+<section class="box" id="box" aria-label="貼上區">
+  <textarea id="inp" placeholder="在這裡貼上：圖片網址、YouTube 連結、KKBOX 分享連結…" autocomplete="off" enterkeyhint="go"></textarea>
+  <div class="acts">
+    <button class="btn" id="go" type="button">開始</button>
+    <button class="btn ghost" id="clip" type="button">從剪貼簿貼上</button>
+    <label class="btn ghost" style="cursor:pointer">上傳照片／影片<input id="file" type="file" accept="image/*,video/*" multiple hidden></label>
+  </div>
+  <p id="msg" role="status"></p>
+  <div class="kk" id="kk" hidden>
+    <p>KKBOX 不讓網頁直接讀取它的頁面，所以抓不到封面。請輸入這首歌的<b>歌名和歌手</b>，我去找同一張專輯的官方封面（最大 3000px）：</p>
+    <div class="acts">
+      <input id="kkName" type="search" placeholder="例如：阿沁 記得愛" enterkeyhint="search">
+      <button class="btn" id="kkGo" type="button">找封面</button>
+      <a class="btn ghost" id="kkOpen" target="_blank" rel="noopener">在 KKBOX 打開</a>
+    </div>
+  </div>
+</section>
+
+
+<div class="wallhead" id="wallHead" hidden><h2>我的圖片</h2><span>點一張開始裁切</span><span class="spacer"></span><button class="btn ghost" id="clear" type="button">清空</button></div>
+<main class="grid" id="wall"></main>
+<div class="how">
+  <div><b>圖片網址</b>在 Google 圖片點開大圖 → 右鍵／長按「複製圖片位址」→ 貼上。Google 圖片頁的網址也可以。</div>
+  <div><b>拷貝的照片</b>長按圖片選「拷貝」→ 按「從剪貼簿貼上」。電腦可以直接 Ctrl+V 或把圖片拖進來。</div>
+  <div><b>YouTube</b>分享 → 複製連結 → 貼上，自動抓 4 張 1280×720 畫面（封面、1/4、1/2、3/4 處）。</div>
+  <div><b>KKBOX</b>分享 → 複製連結 → 貼上，再輸入歌名，找官方專輯封面。</div>
+  <div><b>影片檔／螢幕錄影</b>按「上傳照片／影片」，拖到想要的那一秒截圖，或自動擷取 12 張，用影片原解析度。</div>
+</div>
+<footer>圖片版權屬於原作者與原網站；裁切輸出請用於個人分享，商業用途請先取得授權。</footer>
+</div>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="看大圖">
   <div class="top"><div class="t" id="lbT"></div><button class="btn ghost" id="lbX" type="button">✕ 關閉</button></div>
   <div class="stage" id="stage"><img id="lbImg" alt=""><button class="nav p" id="prev" type="button" aria-label="上一張">‹</button><button class="nav n" id="next" type="button" aria-label="下一張">›</button></div>
   <div class="note" id="lbNote"></div>
-  <div class="bot"><button class="btn" id="toEd" type="button">✂ 裁成 IG／手機尺寸</button><a class="btn ghost" id="lbOrig" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">開原圖</a><a class="btn ghost" id="lbPage" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">來源網頁</a></div>
+  <div class="bot"><button class="btn" id="toEd" type="button">✂ 裁成 IG／手機尺寸</button><a class="btn ghost" id="lbOrig" target="_blank" rel="noopener">開原圖</a><a class="btn ghost" id="lbPage" target="_blank" rel="noopener">來源網頁</a></div>
   <div class="ed" id="ed">
     <div class="seg" id="ratios"></div>
     <canvas id="cv" width="300" height="300"></canvas>
@@ -131,25 +140,6 @@ dialog p{font-size:14px;color:var(--mute)}
     <a id="dl" style="display:none"></a>
   </div>
 </div>
-
-<dialog id="own">
-  <h3 style="margin:0 0 6px">用自己找到的圖片或影片裁切</h3>
-  <p>在 Google 圖片（或任何網站）找到喜歡的圖，<b>先點開大圖</b>，再用下面任一種方式放進來，就能裁成 IG／手機尺寸。用的是原圖，不會像截圖那樣失真。</p>
-  <ol class="own-steps">
-    <li><b>電腦：</b>在圖片上按右鍵「複製圖片位址」→ 貼到下面 →「載入」。也可以直接把圖片拖進這個視窗。</li>
-    <li><b>iPhone／Android：</b>長按圖片選「拷貝」→ 回到這裡按「從剪貼簿貼上」；或長按「儲存到照片」→ 按「選擇照片／影片上傳」。</li>
-    <li><b>YouTube：</b>按「分享 → 複製連結」貼到下面，會自動抓 4 張高清畫面（封面＋影片 1/4、1/2、3/4 處）。</li>
-    <li><b>想要影片裡指定的那一秒：</b>把影片檔（或螢幕錄影）上傳，可以拖到那一秒截圖，或自動擷取 12 張，用的是影片原解析度。</li>
-  </ol>
-  <input id="ownUrl" type="url" inputmode="url" placeholder="貼上圖片網址或 YouTube 影片網址" autocomplete="off">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px">
-    <button class="btn" id="ownLoad" type="button">載入網址</button>
-    <button class="btn ghost" id="ownClip" type="button">從剪貼簿貼上</button>
-    <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">選擇照片／影片上傳<input id="ownFile" type="file" accept="image/*,video/*" multiple hidden></label>
-  </div>
-  <p id="ownMsg" style="color:var(--acc2);min-height:20px;margin:0 0 8px"></p>
-  <div style="display:flex;justify-content:flex-end"><button class="btn ghost" id="ownClose" type="button">關閉</button></div>
-</dialog>
 
 <dialog id="vid">
   <h3 style="margin:0 0 6px">影片截圖</h3>
@@ -163,25 +153,8 @@ dialog p{font-size:14px;color:var(--mute)}
   </div>
 </dialog>
 
-<dialog id="dlg">
-  <h3 style="margin:0 0 6px">全網圖片（Brave）設定</h3>
-  <p>沒設定也能用：專輯封面（iTunes、Deezer）和創用 CC 舞台照（Openverse、維基共享資源）都是免費的。想要像 Google 圖片那樣搜全網，請照說明部署免費的 Cloudflare Worker，再把網址貼在這裡。</p>
-  <input id="wk" type="url" placeholder="https://song-pics.你的帳號.workers.dev">
-  <p id="wkMsg"></p>
-  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="wkTest" type="button">測試</button><button class="btn ghost" id="wkClose" type="button">取消</button><button class="btn" id="wkSave" type="button">儲存</button></div>
-</dialog>
-
 <script>
 {
-// ===== 設定 =====
-const DEFAULT_WORKER = ''; // 部署好 Cloudflare Worker 後，可以把網址直接填在這裡
-const CATS = [
-  {id:'all',name:'全部',kw:''},
-  {id:'cover',name:'專輯封面',kw:'專輯封面'},
-  {id:'stage',name:'舞台演出',kw:'演唱會 舞台'},
-  {id:'mv',name:'MV 劇照',kw:'MV'},
-  {id:'photo',name:'寫真',kw:'寫真'}
-];
 const RATIOS = [
   {id:'1x1',name:'IG 正方形 1:1',w:1080,h:1080},
   {id:'4x5',name:'IG 直式 4:5',w:1080,h:1350},
@@ -193,19 +166,13 @@ const MODES = [
   {id:'black',name:'完整＋黑底'},
   {id:'white',name:'完整＋白底'}
 ];
-const SUGG = ['最後一頁','周杰倫 晴天','告五人 愛人錯過','五月天 突然好想你','鄧紫棋 光年之外','Taylor Swift'];
-
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc = encodeURIComponent;
 const store = {get(k,d){try{const v=localStorage.getItem('songpics.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('songpics.'+k,JSON.stringify(v))}catch(e){}}};
-const worker = () => (store.get('worker','') || DEFAULT_WORKER).replace(/\/+$/,'');
+const worker = () => (store.get('worker','') || '').replace(/\/+$/,'');
 const wsrv = u => 'https://wsrv.nl/?url=' + enc(u);
-
-let state = {q:'', cat:'all', items:[], seen:new Set(), run:0, hd:store.get('hd',false)};
-$('hd').checked = state.hd;
-
-// ===== 工具 =====
+const say = t => { $('msg').textContent = t; };
 function jsonp(url, ms = 12000){
   return new Promise((res, rej) => {
     const cb = 'cb_' + Math.random().toString(36).slice(2);
@@ -224,201 +191,27 @@ async function getJSON(url, ms = 12000){
   finally{ clearTimeout(t); }
 }
 
-// ===== 圖片來源 =====
-const metaCache = new Map();
-const norm = s => String(s || '').toLowerCase().replace(/[\s\-_.,'"’()（）]+/g, '');
-const hasAll = (text, q) => { const t = norm(text); return q.toLowerCase().split(/\s+/).filter(Boolean).every(k => t.includes(norm(k))); };
-const hasAny = (text, names) => { const t = norm(text); return names.some(n => n && t.includes(norm(n))); };
-// 舞台照、寫真一律用「歌手名」去搜，不用歌名（歌名會搜到一堆無關的照片）
-async function artistNames(q){
-  try{
-    const m = await itunesMeta(q); const a = m.artists[0];
-    // iTunes 連不上或查不到歌手時：把輸入的每個詞都當可能的人名，結果標題一定要含這個詞才顯示
-    if(!a) return [...new Set(toksOf(q).filter(t => norm(t).length > 1))].slice(0, 3);
-    // 合唱：「王赫野 & 姚曉棠」拆成兩位歌手分別搜
-    const parts = a.name.split(/\s*(?:&|＆|、|,|，|\/|feat\.?|ft\.?)\s*/i).map(t => t.trim()).filter(Boolean).slice(0, 3);
-    const en = m.en && parts.length === 1 ? [m.en] : [];
-    // 歌手欄沒登記的合唱者（例如輸入的「李玖哲」）也一起找照片；結果標題一定要含這個名字才會顯示
-    const extra = (m.missing || []).slice(0, 2);
-    return [...new Set([...parts, ...en, ...extra].filter(n => norm(n).length > 1))];
-  }
-  catch(e){ return []; }
-}
-// 依「對到幾個關鍵字」排序，只留最好的那一層；多個字時至少要對到 n-1 個，絕不顯示完全沒對到的
-const toksOf = q => q.toLowerCase().split(/\s+/).filter(Boolean);
-function bestMatches(items, textFn, q){
-  const toks = toksOf(q); const need = toks.length > 1 ? toks.length - 1 : 1;
-  const scored = items.map(it => { const t = norm(textFn(it)); return {it, s: toks.filter(k => t.includes(norm(k))).length}; });
-  const top = Math.max(0, ...scored.map(x => x.s));
-  if(top < need) return {list: [], top, total: toks.length};
-  return {list: scored.filter(x => x.s === top).map(x => x.it), top, total: toks.length};
-}
-const itText = r => `${r.artistName} ${r.trackName} ${r.collectionName}`;
-// iPhone Safari 有時擋 iTunes 的 JSONP（會被導去 App Store），所以先用 fetch，失敗再用 JSONP
-async function itunesSearch(term){
-  const url = `https://itunes.apple.com/search?term=${enc(term)}&media=music&entity=song&country=TW&limit=50`;
-  try{ const d = await getJSON(url, 8000); return d.results || []; }
-  catch(e){ const d = await jsonp(url, 10000); return d.results || []; }
-}
-async function itunesMeta(q){
-  if(metaCache.has(q)) return metaCache.get(q);
-  const p = (async () => {
-    const toks = toksOf(q);
-    let pool;
-    try{ pool = await itunesSearch(q); }
-    catch(e){ return {rs:[], artists:[], en:'', missing:[], failed:true}; }
-    let m = bestMatches(pool, itText, q);
-    // 全部對上的找不到 → 每次拿掉一個字再搜（例如歌手欄沒登記合唱的人）
-    if(m.top < toks.length && toks.length > 1){
-      const subs = toks.length <= 4 ? toks.map((_, i) => toks.filter((__, j) => j !== i).join(' ')) : [];
-      const more = await Promise.all(subs.map(t => itunesSearch(t).catch(() => [])));
-      const seen = new Set(); pool = [...pool, ...more.flat()].filter(r => { const k = r.trackId || (r.collectionId + r.trackName); if(seen.has(k)) return false; seen.add(k); return true; });
-      m = bestMatches(pool, itText, q);
-    }
-    const rs = m.list;
-    const missing = m.top < toks.length && rs.length ? toks.filter(k => !rs.some(r => norm(itText(r)).includes(norm(k)))) : [];
-    const artists = []; const seenA = new Set();
-    for(const r of rs){ if(r.artistName && !seenA.has(r.artistName) && artists.length < 6){ seenA.add(r.artistName); artists.push({name:r.artistName,id:r.artistId}); } }
-    let en = '';
-    if(artists[0]){ const lu = `https://itunes.apple.com/lookup?id=${artists[0].id}&country=US`; try{ const L = await getJSON(lu, 6000).catch(() => jsonp(lu, 6000)); en = L.results?.[0]?.artistName || ''; }catch(e){} }
-    return {rs, artists, en, missing};
-  })();
-  metaCache.set(q, p); p.then(m => { if(m.failed) metaCache.delete(q); }, () => metaCache.delete(q));
-  return p;
-}
-const SOURCES = {
-  itunes:{name:'iTunes 封面', cats:['all','cover'], async get(q){
-    const m = await itunesMeta(q); if(m.failed) throw new Error('連不上 iTunes'); const rs = m.rs; const out = []; const seen = new Set();
-    for(const r of rs){
-      if(!r.artworkUrl100 || seen.has(r.collectionId)) continue; seen.add(r.collectionId);
-      out.push({thumb:r.artworkUrl100.replace(/\d+x\d+bb/,'600x600bb'), full:r.artworkUrl100.replace(/\d+x\d+bb/,'3000x3000bb'),
-        title:r.collectionName || r.trackName, sub:`${r.artistName}・${(r.releaseDate||'').slice(0,4)}・iTunes`, page:r.collectionViewUrl || r.trackViewUrl, hd:true, tag:'cover'});
-    }
-    return out;
-  }},
-  deezer:{name:'Deezer 封面', cats:['all','cover'], async get(q){
-    const d = await jsonp(`https://api.deezer.com/search/album?q=${enc(q)}&limit=40&output=jsonp`);
-    return bestMatches((d.data || []).filter(a => a.cover_xl), a => `${a.title} ${a.artist?.name || ''}`, q).list.map(a => ({thumb:a.cover_big, full:a.cover_xl, w:1000, h:1000, hd:true,
-      title:a.title, sub:`${a.artist?.name || ''}・Deezer`, page:a.link, tag:'cover'}));
-  }},
-  deezerArtist:{name:'歌手照片', cats:['all','photo'], async get(q){
-    const names = await artistNames(q); if(!names.length) return [];
-    const d = await jsonp(`https://api.deezer.com/search/artist?q=${enc(names[0])}&limit=5&output=jsonp`);
-    return (d.data || []).filter(a => hasAny(a.name, names) && a.picture_xl && !/\/artist\/\/|d41d8cd98f00b204e9800998ecf8427e/.test(a.picture_xl))
-      .map(a => ({thumb:a.picture_big, full:a.picture_xl, w:1000, h:1000, hd:true, title:a.name, sub:'歌手照片・Deezer', page:a.link, tag:'photo'}));
-  }},
-  openverse:{name:'Openverse 舞台照', cats:['all','stage','photo'], async get(q, cat){
-    const names = await artistNames(q); if(!names.length) return [];
-    const term = names[names.length - 1]; // 有英文名就用英文名
-    const extra = cat === 'photo' ? '' : ' concert';
-    const d = await getJSON(`https://api.openverse.org/v1/images/?q=${enc(term + extra)}&page_size=20&mature=false`);
-    return (d.results || []).filter(r => hasAny(`${r.title} ${(r.tags || []).map(t => t.name).join(' ')}`, names)).map(r => ({thumb:r.thumbnail || r.url, full:r.url, w:r.width, h:r.height,
-      title:r.title, sub:`${r.creator || ''}・CC ${(r.license||'').toUpperCase()}・${r.source}`, page:r.foreign_landing_url, tag:'stage'}));
-  }},
-  commons:{name:'維基共享資源', cats:['all','stage','photo'], async get(q){
-    const names = await artistNames(q); if(!names.length) return [];
-    const all = [];
-    for(const t of names){
-      const d = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=40&gsrsearch=${enc('"' + t + '" filetype:bitmap')}&prop=imageinfo&iiprop=url|size&iiurlwidth=1920`);
-      for(const p of Object.values(d.query?.pages || {})){
-        const ii = p.imageinfo?.[0]; if(!ii || !hasAny(p.title, names)) continue;
-        if(ii.width > 8000 && ii.width > ii.height * 4) continue; // 長卷、掃描檔
-        const fullU = ii.thumburl || ii.url;
-        const thumbU = /\/1920px-/.test(fullU) ? fullU.replace('/1920px-', '/500px-') : fullU;
-        const origU = ii.width > 3840 && /\/1920px-/.test(fullU) ? fullU.replace('/1920px-', '/3840px-') : ii.url;
-        all.push({thumb:thumbU, full:fullU, orig:origU, w:ii.width, h:ii.height,
-          title:p.title.replace(/^File:/,'').replace(/\.\w+$/,''), sub:'維基共享資源', page:ii.descriptionurl, tag:'stage'});
-      }
-    }
-    return all;
-  }},
-  brave:{name:'Brave 全網', cats:['all','cover','stage','mv','photo'], needsWorker:true, async get(q, cat){
-    const kw = CATS.find(c => c.id === cat).kw;
-    const d = await getJSON(`${worker()}/?q=${enc((q + ' ' + kw).trim())}&count=100`, 15000);
-    if(d.error) throw new Error(d.error);
-    return (d.results || []).map(r => ({thumb:r.thumbnail?.src || r.properties?.url, full:r.properties?.url || r.thumbnail?.src,
-      w:r.properties?.width, h:r.properties?.height, title:r.title, sub:r.source || r.meta_url?.hostname || '', page:r.url, tag:cat}));
-  }}
-};
-
-// ===== 搜尋流程 =====
-function setURL(){ try{ const u = new URL(location.href); u.searchParams.set('q', state.q); u.searchParams.set('c', state.cat); history.replaceState(null,'',u); }catch(e){} }
-function renderTabs(){ $('tabs').innerHTML = CATS.map(c => `<button class="tab" type="button" data-c="${c.id}" aria-pressed="${c.id===state.cat}">${c.name}</button>`).join(''); }
-function renderLinks(){
-  if(!state.q){ $('links').innerHTML = ''; return; }
-  const kw = CATS.find(c => c.id === state.cat).kw; const s = enc((state.q + ' ' + kw).trim());
-  const L = [
-    ['Google 圖片（大圖）', `https://www.google.com/search?tbm=isch&tbs=isz:l&q=${s}`],
-    ['Bing 圖片（大圖）', `https://www.bing.com/images/search?qft=+filterui:imagesize-large&q=${s}`],
-    ['Brave 圖片', `https://search.brave.com/images?q=${s}`],
-    ['DuckDuckGo 圖片', `https://duckduckgo.com/?ia=images&iax=images&iaf=size:Large&q=${s}`],
-    ['Pinterest', `https://www.pinterest.com/search/pins/?q=${s}`],
-    ['YouTube', `https://www.youtube.com/results?search_query=${s}`]
-  ];
-  $('links').innerHTML = '<b>到其他網站找：</b>' + L.map(([n,u]) => `<a class="chip" href="${esc(u)}" target="_blank" rel="noopener">${n} ↗</a>`).join('');
-}
-function renderSrcs(st){
-  $('srcs').innerHTML = Object.entries(st).map(([k,v]) => `<span class="src ${v.c}" title="${esc(v.t||'')}"><i></i>${esc(SOURCES[k].name)} ${esc(v.n ?? '')}</span>`).join(' ');
-}
-function visible(it){ return !state.hd || it.hd || !it.w || it.w >= 1000 || (it.h||0) >= 1000; }
+// ===== 我的圖片 =====
+const state = {items:[]};
+function visible(){ return true; }
 function cardHTML(it, i){
   const big = it.hd || (it.w >= 1000 || it.h >= 1000);
-  const dim = it.w && it.h ? `${it.w}×${it.h}` : (it.hd ? '高清' : '');
-  return `<button class="card" type="button" data-i="${i}" ${visible(it)?'':'hidden'}>
+  const dim = it.w && it.h ? `${it.w}×${it.h}` : '';
+  return `<button class="card" type="button" data-i="${i}">
     ${dim ? `<span class="badge ${big?'hd':''}">${esc(dim)}</span>` : ''}
     <img loading="lazy" referrerpolicy="no-referrer" src="${esc(it.thumb)}" alt="${esc(it.title)}">
     <span class="meta">${esc(it.title)}<span>${esc(it.sub)}</span></span></button>`;
 }
-function addItems(list){
-  const grid = $('grid'); let html = '';
-  for(const it of list){
-    if(!it.thumb || !it.full) continue;
-    const key = it.full.replace(/^https?:\/\//,'');
-    if(state.seen.has(key)) continue; state.seen.add(key);
-    state.items.push(it); html += cardHTML(it, state.items.length - 1);
-  }
-  if(html){ grid.insertAdjacentHTML('beforeend', html); $('empty').style.display = 'none'; }
+function addItem(it){
+  it.title = it.title || '我的圖片'; it.sub = it.sub || ''; it.thumb = it.thumb || it.full;
+  state.items.push(it); const i = state.items.length - 1;
+  $('wall').insertAdjacentHTML('afterbegin', cardHTML(it, i));
+  $('wallHead').hidden = false;
+  return i;
 }
-async function search(){
-  const q = state.q.trim(); const run = ++state.run;
-  state.items = []; state.seen = new Set(); $('grid').innerHTML = '';
-  renderTabs(); renderLinks(); setURL(); store.set('last', {q, cat:state.cat});
-  if(!q){ $('empty').style.display = ''; $('artists').innerHTML=''; renderSrcs({}); return; }
-  $('empty').style.display = 'none';
-  const st = {};
-  const keys = Object.keys(SOURCES).filter(k => SOURCES[k].cats.includes(state.cat));
-  for(const k of keys){ st[k] = SOURCES[k].needsWorker && !worker() ? {c:'', n:'未設定', t:'按「全網圖片設定」啟用'} : {c:'load', n:'…'}; }
-  renderSrcs(st);
-  // 歌手膠囊
-  itunesMeta(q).then(m => {
-    if(run !== state.run) return;
-    if(m.failed){ $('artists').innerHTML = '<b style="color:var(--acc2)">這台裝置連不上 iTunes，專輯封面改用 Deezer；舞台照直接用你輸入的字找（輸入歌手名會比較準）。</b>'; return; }
-    const miss = m.missing && m.missing.length ? `<b style="color:var(--acc2)">iTunes 找不到含「${esc(m.missing.join('、'))}」的歌（可能沒登記在歌手欄），先顯示其他關鍵字對得上的。</b><br>` : '';
-    $('artists').innerHTML = miss + (m.artists.length > 1 || (m.artists[0] && !q.includes(m.artists[0].name))
-      ? `<b>舞台照、寫真用的歌手：<span style="color:var(--acc2)">${esc(m.artists[0].name)}</span>　不對？點選正確的歌手：</b>` + m.artists.map(a => `<button class="chip" type="button" data-a="${esc(a.name)}">${esc(a.name)}</button>`).join('') : '');
-  }).catch(() => { $('artists').innerHTML = ''; });
-  // Brave 放最前面（最像 Google 圖片），其他照完成順序補上
-  const order = keys.sort((a,b) => (b==='brave') - (a==='brave'));
-  const jobs = order.filter(k => !(SOURCES[k].needsWorker && !worker())).map(async k => {
-    try{
-      const items = await SOURCES[k].get(q, state.cat);
-      if(run !== state.run) return;
-      st[k] = {c:'ok', n:items.length}; addItems(items);
-    }catch(e){ if(run !== state.run) return; st[k] = {c:'err', n:'失敗', t:String(e.message||e)}; }
-    renderSrcs(st);
-  });
-  await Promise.all(jobs);
-  if(run === state.run && !state.items.length){
-    const needW = !worker() && !keys.some(k => !SOURCES[k].needsWorker);
-    $('grid').innerHTML = needW
-      ? '<div class="empty" style="column-span:all"><h2>這個分類要用全網圖片</h2><p>MV 劇照只有 Brave 全網搜尋找得到。按「⚙ 全網圖片設定」啟用，或先用上面的「到其他網站找」。</p></div>'
-      : '<div class="empty" style="column-span:all"><h2>這個分類找不到圖片</h2><p>換個關鍵字、切到「全部」，或用上面的「到其他網站找」。</p></div>';
-  }
-}
-
 // ===== 燈箱 =====
 let cur = -1;
-function vis(){ return state.items.map((it,i) => i).filter(i => visible(state.items[i])); }
+function vis(){ return state.items.map((it,i) => i).reverse(); }
 function openLB(i){
   cur = i; const it = state.items[i]; const lb = $('lb');
   lb.classList.add('on'); lb.classList.remove('edit'); document.body.style.overflow = 'hidden';
@@ -545,16 +338,10 @@ const up = e => { ptrs.delete(e.pointerId); if(ptrs.size < 2) last = null; };
 $('cv').addEventListener('pointerup', up); $('cv').addEventListener('pointercancel', up);
 $('cv').addEventListener('wheel', e => { if(!ed.img) return; e.preventDefault(); ed.z = Math.min(4, Math.max(1, ed.z * (e.deltaY < 0 ? 1.08 : 0.93))); $('zoom').value = ed.z; paint(); }, {passive:false});
 
-// ===== 事件 =====
-$('f').addEventListener('submit', e => { e.preventDefault(); state.q = $('q').value.trim(); $('q').blur(); search(); });
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(!b) return; state.cat = b.dataset.c; search(); });
-$('artists').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b) return; const a = b.dataset.a; const base = state.q.split(/\s+/).filter(w => !metaNames().includes(w)).join(' '); state.q = (base.includes(a) ? base : (base + ' ' + a)).trim(); $('q').value = state.q; search(); });
-function metaNames(){ return [...$('artists').querySelectorAll('[data-a]')].map(b => b.dataset.a); }
-$('sugg').innerHTML = SUGG.map(s => `<button class="chip" type="button" data-s="${esc(s)}">${esc(s)}</button>`).join('');
-$('sugg').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return; state.q = b.dataset.s; $('q').value = state.q; search(); });
-$('hd').addEventListener('change', () => { state.hd = $('hd').checked; store.set('hd', state.hd); document.querySelectorAll('.card').forEach(c => { c.hidden = !visible(state.items[+c.dataset.i]); }); });
-$('grid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c) openLB(+c.dataset.i); });
-$('grid').addEventListener('error', e => { if(e.target.tagName === 'IMG'){ const c = e.target.closest('.card'); const it = state.items[+c.dataset.i]; if(!e.target.dataset.retry){ e.target.dataset.retry = 1; e.target.src = wsrv(it.thumb); } else c.remove(); } }, true);
+// ===== 燈箱／裁切 事件 =====
+$('wall').addEventListener('click', e => { const c = e.target.closest('.card'); if(c) openLB(+c.dataset.i); });
+$('wall').addEventListener('error', e => { if(e.target.tagName === 'IMG'){ const c = e.target.closest('.card'); const it = state.items[+c.dataset.i]; if(!e.target.dataset.retry && !it.local){ e.target.dataset.retry = 1; e.target.src = wsrv(it.thumb); } } }, true);
+$('clear').onclick = () => { state.items.forEach(it => { if(it.local) try{ URL.revokeObjectURL(it.full); }catch(e){} }); state.items = []; $('wall').innerHTML = ''; $('wallHead').hidden = true; };
 $('lbX').onclick = closeLB; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('toEd').onclick = openEd; $('back').onclick = () => $('lb').classList.remove('edit');
 $('save').onclick = save; $('center').onclick = () => { ed.cx = 0; ed.cy = 0; ed.z = 1; $('zoom').value = 1; paint(); };
@@ -571,87 +358,42 @@ document.addEventListener('keydown', e => {
 let sx = null;
 $('stage').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
 $('stage').addEventListener('touchend', e => { if(sx == null) return; const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); sx = null; });
-// 設定
-$('set').onclick = () => { $('wk').value = store.get('worker','') || DEFAULT_WORKER; $('wkMsg').textContent = ''; $('dlg').showModal(); };
-$('wkClose').onclick = () => $('dlg').close();
-$('wkSave').onclick = () => { store.set('worker', $('wk').value.trim()); $('dlg').close(); if(state.q) search(); };
-$('wkTest').onclick = async () => {
-  const u = $('wk').value.trim().replace(/\/+$/,''); if(!u){ $('wkMsg').textContent = '請先貼上網址'; return; }
-  $('wkMsg').textContent = '測試中…';
-  try{ const d = await getJSON(`${u}/?q=${enc('周杰倫')}&count=3`); $('wkMsg').textContent = d.results ? `成功！拿到 ${d.results.length} 張圖 ✓` : '連上了，但回應不對：' + JSON.stringify(d).slice(0,120); }
-  catch(e){ $('wkMsg').textContent = '連不上：' + e.message; }
-};
 
-// ===== 用自己找到的圖片 =====
+// ===== 圖片網址 =====
 function cleanUrl(u){
   u = (u || '').trim();
   try{
     const x = new URL(u);
-    // Google／Bing 圖片的「圖片頁」網址裡藏著原圖網址
     const inner = x.searchParams.get('imgurl') || x.searchParams.get('mediaurl') || x.searchParams.get('url');
     if(inner && /^https?:/.test(inner) && /(google|bing)\./.test(x.hostname)) return inner;
   }catch(e){}
   return u;
 }
-function addOwn(it){
-  it.title = it.title || '自己貼上的圖片'; it.sub = it.sub || '自己的圖片'; it.thumb = it.thumb || it.full;
-  const key = it.full.replace(/^https?:\/\//, '');
-  state.seen.delete(key); addItems([it]);
-  return state.items.length - 1;
-}
-async function openOwn(it){
-  $('ownMsg').textContent = '載入中…';
+async function openImage(it){
+  say('載入中…');
   try{
     const im = await loadCORS(it);
     it.w = im.naturalWidth; it.h = im.naturalHeight; it.hd = it.w >= 1000 || it.h >= 1000;
-    $('own').close(); $('ownMsg').textContent = '';
-    const i = addOwn(it); openLB(i); openEd();
+    say(''); const i = addItem(it); openLB(i); openEd();
   }catch(e){
-    $('ownMsg').textContent = it.local ? '這個檔案讀不出來，請換一張（建議 JPG／PNG）。'
-      : '載入失敗：這可能不是圖片本身的網址。請先點開大圖，在圖片上長按／右鍵選「複製圖片位址」再貼一次；或改用「儲存圖片」再上傳。';
+    say(it.local ? '這個檔案讀不出來，請換一張（建議 JPG／PNG）。'
+      : '載入失敗：這可能不是圖片本身的網址。請先點開大圖，在圖片上長按／右鍵選「複製圖片位址」再貼一次；或改用「儲存圖片」再上傳。');
   }
 }
 function openFiles(files){
-  const vids = [...files].filter(f => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name));
-  if(vids.length){ openVideo(URL.createObjectURL(vids[0]), vids[0].name.replace(/\.\w+$/, ''), true); return; }
-  const imgs = [...files].filter(f => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|gif|avif)$/i.test(f.name));
-  if(!imgs.length){ $('ownMsg').textContent = '沒有讀到圖片檔'; return; }
+  const list = [...files];
+  const vid = list.find(f => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name));
+  if(vid){ openVideo(URL.createObjectURL(vid), vid.name.replace(/\.\w+$/, ''), true); return; }
+  const imgs = list.filter(f => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|gif|avif)$/i.test(f.name));
+  if(!imgs.length){ say('沒有讀到圖片或影片檔'); return; }
   const items = imgs.map(f => ({full:URL.createObjectURL(f), local:true, title:f.name.replace(/\.\w+$/, ''), sub:'自己上傳'}));
-  items.slice(1).forEach(addOwn);       // 多張時其他先放進瀑布牆
-  openOwn(items[0]);
+  items.slice(1).reverse().forEach(it => { const im = new Image(); im.onload = () => { it.w = im.naturalWidth; it.h = im.naturalHeight; }; im.src = it.full; addItem(it); });
+  openImage(items[0]);
 }
-$('ownOpen').onclick = () => { $('ownMsg').textContent = ''; $('ownUrl').value = ''; $('own').showModal(); };
-$('ownClose').onclick = () => $('own').close();
-$('ownLoad').onclick = () => {
-  const raw = $('ownUrl').value.trim();
-  const yt = raw.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/|v\/)|youtu\.be\/)([\w-]{11})/);
-  if(yt){ openYouTube(yt[1]); return; }
-  if(/^https?:\/\/\S+\.(mp4|m4v|webm|mov)(\?|$)/i.test(raw)){ openVideo(raw, '影片', false); return; }
-  if(/(instagram|tiktok|facebook|fb\.watch|bilibili|threads|twitter|x\.com)\./i.test(raw)){ $('ownMsg').textContent = '這個網站的影片沒辦法直接抓。請先把影片存到手機（或用螢幕錄影），再按「選擇照片／影片上傳」。'; return; }
-  const u = cleanUrl(raw);
-  if(!/^(https?:|data:image\/)/.test(u)){ $('ownMsg').textContent = '請貼上 https:// 開頭的圖片網址'; return; }
-  let host = ''; try{ host = new URL(u).hostname; }catch(e){}
-  openOwn({full:u, page:/^https?:/.test(u) ? u : '', sub: host ? `自己貼上・${host}` : '自己貼上', local:u.startsWith('data:')});
-};
-$('ownUrl').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('ownLoad').click(); } });
-$('ownFile').addEventListener('change', e => { if(e.target.files.length) openFiles(e.target.files); e.target.value = ''; });
-$('ownClip').onclick = async () => {
-  try{
-    if(navigator.clipboard && navigator.clipboard.read){
-      const items = await navigator.clipboard.read();
-      for(const ci of items){
-        const t = ci.types.find(x => x.startsWith('image/'));
-        if(t){ const b = await ci.getType(t); openFiles([new File([b], '剪貼簿圖片.' + (t.split('/')[1] || 'png'), {type:t})]); return; }
-      }
-    }
-    const txt = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : '';
-    if(txt){ $('ownUrl').value = txt.trim(); $('ownLoad').click(); return; }
-    $('ownMsg').textContent = '剪貼簿裡沒有圖片或網址';
-  }catch(e){ $('ownMsg').textContent = '瀏覽器不讓讀剪貼簿：請在上面的框框長按「貼上」，或改用「選擇照片上傳」。'; }
-};
-// ===== YouTube：抓官方的 4 張高清畫面 =====
+
+// ===== YouTube：官方的 4 張高清畫面 =====
 async function openYouTube(id){
-  $('ownMsg').textContent = '抓取 YouTube 畫面中…';
+  say('抓取 YouTube 畫面中…');
   const watch = `https://www.youtube.com/watch?v=${id}`;
   let title = 'YouTube 影片';
   try{ const o = await getJSON(`https://www.youtube.com/oembed?url=${enc(watch)}&format=json`, 5000); if(o.title) title = o.title; }catch(e){}
@@ -660,13 +402,49 @@ async function openYouTube(id){
   const got = await Promise.all(spots.map(async ([a, b, label]) => {
     let u = `https://i.ytimg.com/vi/${id}/${a}.jpg`, im = await probe(u);
     if(!im){ u = `https://i.ytimg.com/vi/${id}/${b}.jpg`; im = await probe(u); }
-    return im ? {full:u, thumb:u, title:`${title}・${label}`, sub:`YouTube 畫面・${im.naturalWidth}×${im.naturalHeight}`, page:watch, w:im.naturalWidth, h:im.naturalHeight, hd:im.naturalWidth >= 1000} : null;
+    return im ? {full:u, thumb:u, title:`${title}・${label}`, sub:`YouTube 畫面`, page:watch, w:im.naturalWidth, h:im.naturalHeight, hd:im.naturalWidth >= 1000} : null;
   }));
   const out = got.filter(Boolean);
-  if(!out.length){ $('ownMsg').textContent = '抓不到這支影片的畫面，請確認網址正確、影片是公開的。'; return; }
-  $('own').close(); $('ownMsg').textContent = '';
-  const idx = out.map(addOwn); openLB(idx[0]);
+  if(!out.length){ say('抓不到這支影片的畫面，請確認網址正確、影片是公開的。'); return; }
+  say(`抓到 ${out.length} 張畫面。想要其他秒數的畫面：把影片存下來或用螢幕錄影，再按「上傳照片／影片」。`);
+  const idx = out.slice().reverse().map(addItem); openLB(idx[idx.length - 1]);
 }
+
+// ===== KKBOX：用歌名找官方專輯封面 =====
+const norm = s => String(s || '').toLowerCase().replace(/[\s\-_.,'"’()（）]+/g, '');
+async function itunesSearch(term){
+  const url = `https://itunes.apple.com/search?term=${enc(term)}&media=music&entity=song&country=TW&limit=50`;
+  try{ const d = await getJSON(url, 8000); return d.results || []; }
+  catch(e){ const d = await jsonp(url, 10000); return d.results || []; }
+}
+function best(items, textFn, q){
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean); const need = toks.length > 1 ? toks.length - 1 : 1;
+  const scored = items.map(it => { const t = norm(textFn(it)); return {it, s: toks.filter(k => t.includes(norm(k))).length}; });
+  const top = Math.max(0, ...scored.map(x => x.s));
+  return top < need ? [] : scored.filter(x => x.s === top).map(x => x.it);
+}
+async function coverSearch(q){
+  q = q.trim(); if(!q){ say('請輸入歌名和歌手'); return; }
+  say(`尋找「${q}」的官方封面…`);
+  let out = [];
+  try{
+    const rs = best(await itunesSearch(q), r => `${r.artistName} ${r.trackName} ${r.collectionName}`, q);
+    const seen = new Set();
+    for(const r of rs){ if(!r.artworkUrl100 || seen.has(r.collectionId) || out.length >= 8) continue; seen.add(r.collectionId);
+      out.push({thumb:r.artworkUrl100.replace(/\d+x\d+bb/,'600x600bb'), full:r.artworkUrl100.replace(/\d+x\d+bb/,'3000x3000bb'), title:r.collectionName || r.trackName, sub:`${r.artistName}・官方封面`, page:r.collectionViewUrl, hd:true}); }
+  }catch(e){}
+  if(!out.length){
+    try{ const d = await jsonp(`https://api.deezer.com/search/album?q=${enc(q)}&limit=25&output=jsonp`);
+      out = best((d.data || []).filter(a => a.cover_xl), a => `${a.title} ${a.artist?.name || ''}`, q).slice(0, 8)
+        .map(a => ({thumb:a.cover_big, full:a.cover_xl, w:1000, h:1000, hd:true, title:a.title, sub:`${a.artist?.name || ''}・官方封面`, page:a.link})); }catch(e){}
+  }
+  if(!out.length){ say(`找不到「${q}」的封面。試試只打歌名，或換成專輯名稱。`); return; }
+  say(`找到 ${out.length} 張封面，第一張已打開；其他在下面「我的圖片」。`);
+  const idx = out.slice().reverse().map(addItem); openLB(idx[idx.length - 1]);
+}
+$('kkGo').onclick = () => coverSearch($('kkName').value);
+$('kkName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); coverSearch($('kkName').value); } });
+
 // ===== 影片檔：自己選畫面或自動擷取 =====
 const vv = $('vv'); let vidName = '影片', vidShots = [];
 const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -675,19 +453,17 @@ function openVideo(src, name, local){
   if(local) vv.removeAttribute('crossorigin'); else vv.crossOrigin = 'anonymous';
   vv.src = src; vv.load();
   $('vidMsg').textContent = '拖到想要的畫面按「擷取目前畫面」，或按「自動擷取 12 張」。';
-  if($('own').open) $('own').close();
   $('vid').showModal();
 }
 vv.addEventListener('loadedmetadata', () => { if(vv.videoWidth) $('vidMsg').textContent = `影片 ${vv.videoWidth}×${vv.videoHeight}，長 ${fmtT(vv.duration || 0)}。拖到想要的畫面按「擷取目前畫面」，或按「自動擷取 12 張」。`; });
-vv.addEventListener('error', () => { $('vidMsg').textContent = '這個影片讀不出來（格式不支援或網站不給讀）。請換成 MP4，或用手機錄螢幕後上傳。'; });
+vv.addEventListener('error', () => { if(vv.src) $('vidMsg').textContent = '這個影片讀不出來（格式不支援或網站不給讀）。請換成 MP4，或用手機錄螢幕後上傳。'; });
 function seekTo(t){ return new Promise(res => { const on = () => { vv.removeEventListener('seeked', on); setTimeout(res, 80); }; vv.addEventListener('seeked', on); vv.currentTime = Math.max(0, Math.min(t, (vv.duration || 0) - 0.05)); }); }
 async function grabFrame(){
   if(!vv.videoWidth) throw new Error('not ready');
   const c = document.createElement('canvas'); c.width = vv.videoWidth; c.height = vv.videoHeight;
   c.getContext('2d').drawImage(vv, 0, 0);
   const b = await new Promise((res, rej) => { try{ c.toBlob(x => x ? res(x) : rej(new Error('blob')), 'image/jpeg', 0.95); }catch(e){ rej(e); } });
-  const t = vv.currentTime;
-  vidShots.push(addOwn({full:URL.createObjectURL(b), local:true, title:`${vidName} ${fmtT(t)}`, sub:`影片截圖・${c.width}×${c.height}`, w:c.width, h:c.height, hd:c.width >= 1000 || c.height >= 1000}));
+  vidShots.push(addItem({full:URL.createObjectURL(b), local:true, title:`${vidName} ${fmtT(vv.currentTime)}`, sub:'影片截圖', w:c.width, h:c.height, hd:c.width >= 1000 || c.height >= 1000}));
 }
 async function warm(){ try{ await vv.play(); }catch(e){} vv.pause(); }
 $('vidGrab').onclick = async () => {
@@ -702,30 +478,66 @@ $('vidAuto').onclick = async () => {
     $('vidMsg').textContent = `已擷取 ${vidShots.length} 張，按「完成，去裁切」挑一張。`;
   }catch(e){ $('vidMsg').textContent = e.name === 'SecurityError' ? '這個網址的影片不允許截圖，請先下載影片再上傳。' : '擷取失敗：' + (e.message || e); }
 };
-$('vidDone').onclick = () => { vv.pause(); $('vid').close(); if(vidShots.length) openLB(vidShots[0]); };
+$('vidDone').onclick = () => { vv.pause(); $('vid').close(); if(vidShots.length){ say(`已擷取 ${vidShots.length} 張，在下面「我的圖片」。`); openLB(vidShots[0]); } };
 
-// 直接在網頁上貼上（Ctrl+V）或拖進圖片
+// ===== 判斷貼上的是什麼 =====
+function go(text){
+  text = (text || '').trim(); $('kk').hidden = true;
+  if(!text){ say('請先貼上網址，或按「從剪貼簿貼上」／「上傳照片／影片」。'); return; }
+  if(/^data:image\//.test(text)){ openImage({full:text, local:true, sub:'自己貼上'}); return; }
+  const m = text.match(/https?:\/\/[^\s<>"'「」]+/);
+  if(!m){ say('沒有找到網址。KKBOX 請貼分享連結；想直接找封面，可以貼 KKBOX 連結後輸入歌名。'); return; }
+  const url = m[0].replace(/[)）。，,]+$/, '');
+  const rest = text.replace(m[0], ' ');
+  const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/|v\/)|youtu\.be\/)([\w-]{11})/);
+  if(yt){ openYouTube(yt[1]); return; }
+  if(/(^|\.)kkbox\.(com|fm)\//i.test(url.replace(/^https?:\/\//, '')) || /kkbox\.(com|fm)/i.test(url)){
+    // 分享文字裡如果有歌名／歌手，就直接拿來找
+    const guess = rest.replace(/KKBOX|分享|我正在聽|正在聽|來聽聽|一起聽|推薦你|這首歌|歌曲|專輯|[「」《》〈〉【】『』:：!！~～|｜\-—]/gi, ' ').replace(/\s+/g, ' ').trim();
+    $('kkOpen').href = url; $('kk').hidden = false; $('kkName').value = guess;
+    if(guess){ coverSearch(guess); } else { say('這是 KKBOX 連結，請在下面輸入歌名和歌手。'); setTimeout(() => $('kkName').focus(), 50); }
+    return;
+  }
+  if(/\.(mp4|m4v|webm|mov)(\?|$)/i.test(url)){ openVideo(url, '影片', false); return; }
+  if(/(instagram|tiktok|facebook|fb\.watch|bilibili|threads|twitter|x\.com)\./i.test(url)){ say('這個網站的影片／貼文沒辦法直接抓。請長按圖片「拷貝」或「儲存」，影片請存下來或用螢幕錄影，再上傳。'); return; }
+  const u = cleanUrl(url); let host = ''; try{ host = new URL(u).hostname; }catch(e){}
+  openImage({full:u, page:u, title:'貼上的圖片', sub:host});
+}
+$('go').onclick = () => go($('inp').value);
+$('inp').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); go($('inp').value); } });
+$('file').addEventListener('change', e => { if(e.target.files.length) openFiles(e.target.files); e.target.value = ''; });
+$('clip').onclick = async () => {
+  try{
+    if(navigator.clipboard && navigator.clipboard.read){
+      const items = await navigator.clipboard.read();
+      for(const ci of items){
+        const t = ci.types.find(x => x.startsWith('image/'));
+        if(t){ const b = await ci.getType(t); openFiles([new File([b], '剪貼簿圖片.' + (t.split('/')[1] || 'png'), {type:t})]); return; }
+      }
+    }
+    const txt = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : '';
+    if(txt){ $('inp').value = txt.trim(); go(txt); return; }
+    say('剪貼簿裡沒有圖片或網址。');
+  }catch(e){ say('瀏覽器不讓讀剪貼簿：請在上面的框框長按「貼上」，或改用「上傳照片／影片」。'); }
+};
 document.addEventListener('paste', e => {
-  if($('lb').classList.contains('on') || $('dlg').open || $('vid').open) return;
+  if($('lb').classList.contains('on') || $('vid').open) return;
   const files = [...(e.clipboardData?.files || [])].filter(f => /^(image|video)\//.test(f.type));
-  if(files.length){ e.preventDefault(); if(!$('own').open) $('own').showModal(); openFiles(files); return; }
+  if(files.length){ e.preventDefault(); openFiles(files); return; }
   const txt = e.clipboardData?.getData('text') || '';
-  if(e.target === $('ownUrl') && /^https?:/.test(txt.trim())) setTimeout(() => $('ownLoad').click(), 0);
+  if(e.target === $('inp') && /https?:\/\//.test(txt)){ setTimeout(() => go($('inp').value), 0); }
+  else if(e.target !== $('inp') && e.target !== $('kkName') && txt.trim()){ e.preventDefault(); $('inp').value = txt.trim(); go(txt); }
 });
-['dragover','dragenter'].forEach(ev => document.addEventListener(ev, e => { if([...(e.dataTransfer?.types || [])].includes('Files')){ e.preventDefault(); $('own').classList.add('drag'); } }));
-document.addEventListener('dragleave', () => $('own').classList.remove('drag'));
+document.addEventListener('dragover', e => { if([...(e.dataTransfer?.types || [])].some(t => t === 'Files' || t === 'text/uri-list')){ e.preventDefault(); $('box').classList.add('drag'); } });
+document.addEventListener('dragleave', e => { if(!e.relatedTarget) $('box').classList.remove('drag'); });
 document.addEventListener('drop', e => {
-  $('own').classList.remove('drag');
-  if(e.dataTransfer?.files?.length){ e.preventDefault(); if(!$('own').open) $('own').showModal(); openFiles(e.dataTransfer.files); return; }
-  const u = e.dataTransfer?.getData('text/uri-list') || '';
-  if(/^https?:/.test(u)){ e.preventDefault(); if(!$('own').open) $('own').showModal(); $('ownUrl').value = u.split('\n')[0]; $('ownLoad').click(); }
+  $('box').classList.remove('drag');
+  if(e.dataTransfer?.files?.length){ e.preventDefault(); openFiles(e.dataTransfer.files); return; }
+  const u = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text') || '';
+  if(/https?:/.test(u)){ e.preventDefault(); $('inp').value = u.split('\n')[0]; go(u); }
 });
-
-// ===== 開始 =====
-const u = new URL(location.href); const lastS = store.get('last', null);
-state.q = u.searchParams.get('q') || ''; state.cat = CATS.some(c => c.id === u.searchParams.get('c')) ? u.searchParams.get('c') : 'all';
-$('q').value = state.q; renderTabs();
-if(state.q) search(); else if(lastS && lastS.q){ $('q').placeholder = `上次搜尋：${lastS.q}`; }
+// 網址帶 ?u=… 時直接處理（方便從捷徑或書籤分享進來）
+try{ const u = new URL(location.href).searchParams.get('u'); if(u){ $('inp').value = u; go(u); } }catch(e){}
 }
 </script>
 </body>
