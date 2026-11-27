@@ -217,7 +217,9 @@ const hasAny = (text, names) => { const t = norm(text); return names.some(n => n
 // 舞台照、寫真一律用「歌手名」去搜，不用歌名（歌名會搜到一堆無關的照片）
 async function artistNames(q){
   try{
-    const m = await itunesMeta(q); const a = m.artists[0]; if(!a) return [];
+    const m = await itunesMeta(q); const a = m.artists[0];
+    // iTunes 連不上或查不到歌手時：把輸入的每個詞都當可能的人名，結果標題一定要含這個詞才顯示
+    if(!a) return [...new Set(toksOf(q).filter(t => norm(t).length > 1))].slice(0, 3);
     // 合唱：「王赫野 & 姚曉棠」拆成兩位歌手分別搜
     const parts = a.name.split(/\s*(?:&|＆|、|,|，|\/|feat\.?|ft\.?)\s*/i).map(t => t.trim()).filter(Boolean).slice(0, 3);
     const en = m.en && parts.length === 1 ? [m.en] : [];
@@ -237,12 +239,19 @@ function bestMatches(items, textFn, q){
   return {list: scored.filter(x => x.s === top).map(x => x.it), top, total: toks.length};
 }
 const itText = r => `${r.artistName} ${r.trackName} ${r.collectionName}`;
-async function itunesSearch(term){ const d = await jsonp(`https://itunes.apple.com/search?term=${enc(term)}&media=music&entity=song&country=TW&limit=50`); return d.results || []; }
+// iPhone Safari 有時擋 iTunes 的 JSONP（會被導去 App Store），所以先用 fetch，失敗再用 JSONP
+async function itunesSearch(term){
+  const url = `https://itunes.apple.com/search?term=${enc(term)}&media=music&entity=song&country=TW&limit=50`;
+  try{ const d = await getJSON(url, 8000); return d.results || []; }
+  catch(e){ const d = await jsonp(url, 10000); return d.results || []; }
+}
 async function itunesMeta(q){
   if(metaCache.has(q)) return metaCache.get(q);
   const p = (async () => {
     const toks = toksOf(q);
-    let pool = await itunesSearch(q);
+    let pool;
+    try{ pool = await itunesSearch(q); }
+    catch(e){ return {rs:[], artists:[], en:'', missing:[], failed:true}; }
     let m = bestMatches(pool, itText, q);
     // 全部對上的找不到 → 每次拿掉一個字再搜（例如歌手欄沒登記合唱的人）
     if(m.top < toks.length && toks.length > 1){
@@ -256,15 +265,15 @@ async function itunesMeta(q){
     const artists = []; const seenA = new Set();
     for(const r of rs){ if(r.artistName && !seenA.has(r.artistName) && artists.length < 6){ seenA.add(r.artistName); artists.push({name:r.artistName,id:r.artistId}); } }
     let en = '';
-    if(artists[0]){ try{ const L = await jsonp(`https://itunes.apple.com/lookup?id=${artists[0].id}&country=US`, 6000); en = L.results?.[0]?.artistName || ''; }catch(e){} }
+    if(artists[0]){ const lu = `https://itunes.apple.com/lookup?id=${artists[0].id}&country=US`; try{ const L = await getJSON(lu, 6000).catch(() => jsonp(lu, 6000)); en = L.results?.[0]?.artistName || ''; }catch(e){} }
     return {rs, artists, en, missing};
   })();
-  metaCache.set(q, p); p.catch(() => metaCache.delete(q));
+  metaCache.set(q, p); p.then(m => { if(m.failed) metaCache.delete(q); }, () => metaCache.delete(q));
   return p;
 }
 const SOURCES = {
   itunes:{name:'iTunes 封面', cats:['all','cover'], async get(q){
-    const {rs} = await itunesMeta(q); const out = []; const seen = new Set();
+    const m = await itunesMeta(q); if(m.failed) throw new Error('連不上 iTunes'); const rs = m.rs; const out = []; const seen = new Set();
     for(const r of rs){
       if(!r.artworkUrl100 || seen.has(r.collectionId)) continue; seen.add(r.collectionId);
       out.push({thumb:r.artworkUrl100.replace(/\d+x\d+bb/,'600x600bb'), full:r.artworkUrl100.replace(/\d+x\d+bb/,'3000x3000bb'),
@@ -368,6 +377,7 @@ async function search(){
   // 歌手膠囊
   itunesMeta(q).then(m => {
     if(run !== state.run) return;
+    if(m.failed){ $('artists').innerHTML = '<b style="color:var(--acc2)">這台裝置連不上 iTunes，專輯封面改用 Deezer；舞台照直接用你輸入的字找（輸入歌手名會比較準）。</b>'; return; }
     const miss = m.missing && m.missing.length ? `<b style="color:var(--acc2)">iTunes 找不到含「${esc(m.missing.join('、'))}」的歌（可能沒登記在歌手欄），先顯示其他關鍵字對得上的。</b><br>` : '';
     $('artists').innerHTML = miss + (m.artists.length > 1 || (m.artists[0] && !q.includes(m.artists[0].name))
       ? `<b>舞台照、寫真用的歌手：<span style="color:var(--acc2)">${esc(m.artists[0].name)}</span>　不對？點選正確的歌手：</b>` + m.artists.map(a => `<button class="chip" type="button" data-a="${esc(a.name)}">${esc(a.name)}</button>`).join('') : '');
