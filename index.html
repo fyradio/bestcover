@@ -195,7 +195,13 @@ const hasAll = (text, q) => { const t = norm(text); return q.toLowerCase().split
 const hasAny = (text, names) => { const t = norm(text); return names.some(n => n && t.includes(norm(n))); };
 // 舞台照、寫真一律用「歌手名」去搜，不用歌名（歌名會搜到一堆無關的照片）
 async function artistNames(q){
-  try{ const m = await itunesMeta(q); const a = m.artists[0]; if(!a) return []; return [...new Set([a.name, m.en].filter(n => n && norm(n).length > 1))]; }
+  try{
+    const m = await itunesMeta(q); const a = m.artists[0]; if(!a) return [];
+    // 合唱：「王赫野 & 姚曉棠」拆成兩位歌手分別搜
+    const parts = a.name.split(/\s*(?:&|＆|、|,|，|\/|feat\.?|ft\.?)\s*/i).map(t => t.trim()).filter(Boolean).slice(0, 3);
+    const en = m.en && parts.length === 1 ? [m.en] : [];
+    return [...new Set([...parts, ...en].filter(n => norm(n).length > 1))];
+  }
   catch(e){ return []; }
 }
 async function itunesMeta(q){
