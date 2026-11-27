@@ -194,7 +194,13 @@ async function itunesMeta(q){
   if(metaCache.has(q)) return metaCache.get(q);
   const p = (async () => {
     const d = await jsonp(`https://itunes.apple.com/search?term=${enc(q)}&media=music&entity=song&country=TW&limit=50`);
-    const rs = d.results || [];
+    let rs = d.results || [];
+    // 多個關鍵字時，只留下每個字都對得上的結果（避免翻唱、無關單曲混進來）
+    const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if(toks.length > 1){
+      const hit = r => { const t = `${r.artistName} ${r.trackName} ${r.collectionName}`.toLowerCase(); return toks.every(k => t.includes(k)); };
+      const strict = rs.filter(hit); if(strict.length) rs = strict;
+    }
     const artists = []; const seenA = new Set();
     for(const r of rs){ if(r.artistName && !seenA.has(r.artistName) && artists.length < 6){ seenA.add(r.artistName); artists.push({name:r.artistName,id:r.artistId}); } }
     let en = '';
@@ -230,7 +236,7 @@ const SOURCES = {
     let term = q;
     try{ const m = await itunesMeta(q); const who = m.en || m.artists[0]?.name; if(who) term = who; }catch(e){}
     const extra = cat === 'photo' ? '' : ' concert';
-    const d = await getJSON(`https://api.openverse.org/v1/images/?q=${enc(term + extra)}&page_size=40&mature=false`);
+    const d = await getJSON(`https://api.openverse.org/v1/images/?q=${enc(term + extra)}&page_size=20&mature=false`);
     return (d.results || []).map(r => ({thumb:r.thumbnail || r.url, full:r.url, w:r.width, h:r.height,
       title:r.title, sub:`${r.creator || ''}・CC ${(r.license||'').toUpperCase()}・${r.source}`, page:r.foreign_landing_url, tag:'stage'}));
   }},
