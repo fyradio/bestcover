@@ -200,7 +200,9 @@ async function artistNames(q){
     // 合唱：「王赫野 & 姚曉棠」拆成兩位歌手分別搜
     const parts = a.name.split(/\s*(?:&|＆|、|,|，|\/|feat\.?|ft\.?)\s*/i).map(t => t.trim()).filter(Boolean).slice(0, 3);
     const en = m.en && parts.length === 1 ? [m.en] : [];
-    return [...new Set([...parts, ...en].filter(n => norm(n).length > 1))];
+    // 歌手欄沒登記的合唱者（例如輸入的「李玖哲」）也一起找照片；結果標題一定要含這個名字才會顯示
+    const extra = (m.missing || []).slice(0, 2);
+    return [...new Set([...parts, ...en, ...extra].filter(n => norm(n).length > 1))];
   }
   catch(e){ return []; }
 }
