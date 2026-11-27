@@ -79,6 +79,9 @@ footer{color:var(--mute);font-size:13px;padding:0 0 40px}
 .seg button{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 .ed input[type=range]{width:min(360px,80vw);accent-color:var(--acc)}
+.own-steps{margin:0 0 10px;padding-left:20px;font-size:14px;color:var(--mute)}.own-steps li{margin:4px 0}.own-steps b{color:var(--ink)}
+.own-row{margin:-4px 0 12px}
+dialog.drag{outline:3px dashed var(--acc);outline-offset:-10px}
 .ed .warn{color:var(--acc2);font-size:13px;min-height:18px;text-align:center}
 /* 設定 */
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:min(560px,92vw);padding:22px}
@@ -96,6 +99,7 @@ dialog p{font-size:14px;color:var(--mute)}
     <div><h1>唱片牆</h1><p class="sub">輸入歌名或歌手，找專輯封面、舞台照、MV 劇照，一鍵裁成 IG／手機尺寸</p></div>
   </div>
   <form class="search" id="f"><input id="q" type="search" placeholder="例如：最後一頁、周杰倫 晴天、告五人" autocomplete="off" enterkeyhint="search"><button class="btn">搜尋</button></form>
+  <div class="row own-row"><button class="btn ghost" id="ownOpen" type="button">＋ 用自己找到的圖片裁切（貼網址／上傳）</button></div>
   <div class="tabs" id="tabs" role="group" aria-label="分類"></div>
   <div class="bar">
     <label><input type="checkbox" id="hd"> 只看高清（1000px 以上）</label>
@@ -126,6 +130,23 @@ dialog p{font-size:14px;color:var(--mute)}
     <a id="dl" style="display:none"></a>
   </div>
 </div>
+
+<dialog id="own">
+  <h3 style="margin:0 0 6px">用自己找到的圖片裁切</h3>
+  <p>在 Google 圖片（或任何網站）找到喜歡的圖，<b>先點開大圖</b>，再用下面任一種方式放進來，就能裁成 IG／手機尺寸。用的是原圖，不會像截圖那樣失真。</p>
+  <ol class="own-steps">
+    <li><b>電腦：</b>在圖片上按右鍵「複製圖片位址」→ 貼到下面 →「載入」。也可以直接把圖片拖進這個視窗。</li>
+    <li><b>iPhone／Android：</b>長按圖片選「拷貝」→ 回到這裡按「從剪貼簿貼上」；或長按「儲存到照片」→ 按「選擇照片上傳」。</li>
+  </ol>
+  <input id="ownUrl" type="url" inputmode="url" placeholder="貼上圖片網址（https://…）" autocomplete="off">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px">
+    <button class="btn" id="ownLoad" type="button">載入網址</button>
+    <button class="btn ghost" id="ownClip" type="button">從剪貼簿貼上</button>
+    <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer">選擇照片上傳<input id="ownFile" type="file" accept="image/*" multiple hidden></label>
+  </div>
+  <p id="ownMsg" style="color:var(--acc2);min-height:20px;margin:0 0 8px"></p>
+  <div style="display:flex;justify-content:flex-end"><button class="btn ghost" id="ownClose" type="button">關閉</button></div>
+</dialog>
 
 <dialog id="dlg">
   <h3 style="margin:0 0 6px">全網圖片（Brave）設定</h3>
@@ -401,6 +422,7 @@ function segHTML(list, val){ return list.map(o => `<button type="button" data-v=
 function loadCORS(it){
   const w = worker();
   const big = it.orig && it.orig !== it.full ? [wsrv(it.orig) + '&w=4000&h=4000&fit=inside&we', it.orig] : [];
+  if(it.local) return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('local')); im.src = it.full; });
   const cands = [...big, wsrv(it.full), ...(w ? [`${w}/img?u=${enc(it.full)}`] : []), it.full, wsrv(it.thumb), it.thumb];
   return new Promise((res, rej) => {
     let k = 0;
@@ -534,6 +556,83 @@ $('wkTest').onclick = async () => {
   try{ const d = await getJSON(`${u}/?q=${enc('周杰倫')}&count=3`); $('wkMsg').textContent = d.results ? `成功！拿到 ${d.results.length} 張圖 ✓` : '連上了，但回應不對：' + JSON.stringify(d).slice(0,120); }
   catch(e){ $('wkMsg').textContent = '連不上：' + e.message; }
 };
+
+// ===== 用自己找到的圖片 =====
+function cleanUrl(u){
+  u = (u || '').trim();
+  try{
+    const x = new URL(u);
+    // Google／Bing 圖片的「圖片頁」網址裡藏著原圖網址
+    const inner = x.searchParams.get('imgurl') || x.searchParams.get('mediaurl') || x.searchParams.get('url');
+    if(inner && /^https?:/.test(inner) && /(google|bing)\./.test(x.hostname)) return inner;
+  }catch(e){}
+  return u;
+}
+function addOwn(it){
+  it.title = it.title || '自己貼上的圖片'; it.sub = it.sub || '自己的圖片'; it.thumb = it.thumb || it.full;
+  const key = it.full.replace(/^https?:\/\//, '');
+  state.seen.delete(key); addItems([it]);
+  return state.items.length - 1;
+}
+async function openOwn(it){
+  $('ownMsg').textContent = '載入中…';
+  try{
+    const im = await loadCORS(it);
+    it.w = im.naturalWidth; it.h = im.naturalHeight; it.hd = it.w >= 1000 || it.h >= 1000;
+    $('own').close(); $('ownMsg').textContent = '';
+    const i = addOwn(it); openLB(i); openEd();
+  }catch(e){
+    $('ownMsg').textContent = it.local ? '這個檔案讀不出來，請換一張（建議 JPG／PNG）。'
+      : '載入失敗：這可能不是圖片本身的網址。請先點開大圖，在圖片上長按／右鍵選「複製圖片位址」再貼一次；或改用「儲存圖片」再上傳。';
+  }
+}
+function openFiles(files){
+  const imgs = [...files].filter(f => f.type.startsWith('image/') || /\.(heic|heif|jpe?g|png|webp|gif|avif)$/i.test(f.name));
+  if(!imgs.length){ $('ownMsg').textContent = '沒有讀到圖片檔'; return; }
+  const items = imgs.map(f => ({full:URL.createObjectURL(f), local:true, title:f.name.replace(/\.\w+$/, ''), sub:'自己上傳'}));
+  items.slice(1).forEach(addOwn);       // 多張時其他先放進瀑布牆
+  openOwn(items[0]);
+}
+$('ownOpen').onclick = () => { $('ownMsg').textContent = ''; $('ownUrl').value = ''; $('own').showModal(); };
+$('ownClose').onclick = () => $('own').close();
+$('ownLoad').onclick = () => {
+  const u = cleanUrl($('ownUrl').value);
+  if(!/^(https?:|data:image\/)/.test(u)){ $('ownMsg').textContent = '請貼上 https:// 開頭的圖片網址'; return; }
+  let host = ''; try{ host = new URL(u).hostname; }catch(e){}
+  openOwn({full:u, page:/^https?:/.test(u) ? u : '', sub: host ? `自己貼上・${host}` : '自己貼上', local:u.startsWith('data:')});
+};
+$('ownUrl').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('ownLoad').click(); } });
+$('ownFile').addEventListener('change', e => { if(e.target.files.length) openFiles(e.target.files); e.target.value = ''; });
+$('ownClip').onclick = async () => {
+  try{
+    if(navigator.clipboard && navigator.clipboard.read){
+      const items = await navigator.clipboard.read();
+      for(const ci of items){
+        const t = ci.types.find(x => x.startsWith('image/'));
+        if(t){ const b = await ci.getType(t); openFiles([new File([b], '剪貼簿圖片.' + (t.split('/')[1] || 'png'), {type:t})]); return; }
+      }
+    }
+    const txt = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : '';
+    if(txt){ $('ownUrl').value = txt.trim(); $('ownLoad').click(); return; }
+    $('ownMsg').textContent = '剪貼簿裡沒有圖片或網址';
+  }catch(e){ $('ownMsg').textContent = '瀏覽器不讓讀剪貼簿：請在上面的框框長按「貼上」，或改用「選擇照片上傳」。'; }
+};
+// 直接在網頁上貼上（Ctrl+V）或拖進圖片
+document.addEventListener('paste', e => {
+  if($('lb').classList.contains('on') || $('dlg').open) return;
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+  if(files.length){ e.preventDefault(); if(!$('own').open) $('own').showModal(); openFiles(files); return; }
+  const txt = e.clipboardData?.getData('text') || '';
+  if(e.target === $('ownUrl') && /^https?:/.test(txt.trim())) setTimeout(() => $('ownLoad').click(), 0);
+});
+['dragover','dragenter'].forEach(ev => document.addEventListener(ev, e => { if([...(e.dataTransfer?.types || [])].includes('Files')){ e.preventDefault(); $('own').classList.add('drag'); } }));
+document.addEventListener('dragleave', () => $('own').classList.remove('drag'));
+document.addEventListener('drop', e => {
+  $('own').classList.remove('drag');
+  if(e.dataTransfer?.files?.length){ e.preventDefault(); if(!$('own').open) $('own').showModal(); openFiles(e.dataTransfer.files); return; }
+  const u = e.dataTransfer?.getData('text/uri-list') || '';
+  if(/^https?:/.test(u)){ e.preventDefault(); if(!$('own').open) $('own').showModal(); $('ownUrl').value = u.split('\n')[0]; $('ownLoad').click(); }
+});
 
 // ===== 開始 =====
 const u = new URL(location.href); const lastS = store.get('last', null);
