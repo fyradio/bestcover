@@ -632,7 +632,12 @@ $('erRun').onclick = async () => {
     const wd = er.work.getContext('2d').getImageData(0, 0, W, H);
     const px = wd.data, N = W * H;
     const img = new Uint8Array(3 * N), msk = new Uint8Array(N);
-    for(let i = 0; i < N; i++){ img[i] = px[i*4]; img[N + i] = px[i*4+1]; img[2*N + i] = px[i*4+2]; msk[i] = md[i*4+3] > 20 ? 0 : 255; }
+    // 塗抹範圍往外多擴幾個像素，避免字的邊緣殘影
+    const hole = new Uint8Array(N); for(let i = 0; i < N; i++) hole[i] = md[i*4+3] > 20 ? 1 : 0;
+    const R = Math.max(3, Math.round(Math.min(W, H) * 0.006)), tmp = new Uint8Array(N);
+    for(let y = 0; y < H; y++){ let c = 0; const o = y * W; for(let x = -R; x < W; x++){ if(x + R < W) c += hole[o + x + R]; if(x - R - 1 >= 0) c -= hole[o + x - R - 1]; if(x >= 0) tmp[o + x] = c > 0 ? 1 : 0; } }
+    for(let x = 0; x < W; x++){ let c = 0; for(let y = -R; y < H; y++){ if(y + R < H) c += tmp[(y + R) * W + x]; if(y - R - 1 >= 0) c -= tmp[(y - R - 1) * W + x]; if(y >= 0) hole[y * W + x] = c > 0 ? 1 : 0; } }
+    for(let i = 0; i < N; i++){ img[i] = px[i*4]; img[N + i] = px[i*4+1]; img[2*N + i] = px[i*4+2]; msk[i] = hole[i] ? 0 : 255; }
     const [inImg, inMask] = ses.inputNames;
     const feeds = {}; feeds[inImg] = new ort.Tensor('uint8', img, [1, 3, H, W]); feeds[inMask] = new ort.Tensor('uint8', msk, [1, 1, H, W]);
     const res = await ses.run(feeds);
