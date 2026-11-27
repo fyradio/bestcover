@@ -250,7 +250,7 @@ const SOURCES = {
         const ii = p.imageinfo?.[0]; if(!ii) continue;
         const fullU = ii.thumburl || ii.url;
         const thumbU = /\/1920px-/.test(fullU) ? fullU.replace('/1920px-', '/500px-') : fullU;
-        all.push({thumb:thumbU, full:fullU, w:ii.width, h:ii.height,
+        all.push({thumb:thumbU, full:fullU, orig:ii.url, w:ii.width, h:ii.height,
           title:p.title.replace(/^File:/,'').replace(/\.\w+$/,''), sub:'維基共享資源', page:ii.descriptionurl, tag:'stage'});
       }
     }
@@ -351,7 +351,12 @@ function openLB(i){
   img.src = it.thumb;
   const tries = [it.full, wsrv(it.full)]; let k = 0;
   const pre = new Image(); pre.referrerPolicy = 'no-referrer';
-  pre.onload = () => { if(cur !== i) return; img.src = pre.src; $('lbNote').textContent = `原圖 ${pre.naturalWidth}×${pre.naturalHeight}`; it.w = pre.naturalWidth; it.h = pre.naturalHeight; };
+  pre.onload = () => {
+    if(cur !== i) return; img.src = pre.src;
+    const nw = pre.naturalWidth, nh = pre.naturalHeight;
+    if(it.w && it.w > nw + 10){ $('lbNote').textContent = `顯示 ${nw}×${nh}（原始檔 ${it.w}×${it.h}，裁切時會用原始大圖）`; }
+    else { $('lbNote').textContent = `原圖 ${nw}×${nh}`; it.w = nw; it.h = nh; }
+  };
   pre.onerror = () => { if(cur !== i) return; k++; if(k < tries.length) pre.src = tries[k]; else $('lbNote').textContent = '原網站不讓外連大圖，先顯示縮圖；可按「來源網頁」看原圖'; };
   pre.src = tries[0];
 }
@@ -363,7 +368,8 @@ const ed = {img:null, ratio:store.get('ratio','1x1'), mode:store.get('mode','cov
 function segHTML(list, val){ return list.map(o => `<button type="button" data-v="${o.id}" aria-pressed="${o.id===val}">${o.name}</button>`).join(''); }
 function loadCORS(it){
   const w = worker();
-  const cands = [wsrv(it.full), ...(w ? [`${w}/img?u=${enc(it.full)}`] : []), it.full, wsrv(it.thumb), it.thumb];
+  const big = it.orig && it.orig !== it.full ? [wsrv(it.orig) + '&w=4000&h=4000&fit=inside&we'] : [];
+  const cands = [...big, wsrv(it.full), ...(w ? [`${w}/img?u=${enc(it.full)}`] : []), it.full, wsrv(it.thumb), it.thumb];
   return new Promise((res, rej) => {
     let k = 0;
     const tryNext = () => {
