@@ -136,7 +136,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="bot"><button class="btn" id="toEd" type="button">✂ 裁成 IG／手機尺寸</button><button class="btn ghost" id="toEr" type="button">去文字／橡皮擦</button><a class="btn ghost" id="lbOrig" target="_blank" rel="noopener">開原圖</a><a class="btn ghost" id="lbPage" target="_blank" rel="noopener">來源網頁</a></div>
   <div class="er" id="er">
     <div class="warn" id="erMsg">用手指把要去掉的文字塗滿（紅色），再按「消除」</div>
-    <canvas id="erCv" width="300" height="300"></canvas>
+    <canvas id="erCv" width="300" height="300" role="img" aria-label="塗抹區：用手指塗要去掉的地方"></canvas>
     <label style="display:flex;align-items:center;gap:8px;font-size:14px">筆刷 <input type="range" id="brush" min="6" max="120" value="36"></label>
     <div class="seg"><button class="btn" id="erRun" type="button">消除</button><button id="erUndo" type="button">復原</button><button id="erClear" type="button">清除筆跡</button><button id="erDone" type="button">完成，去裁切</button><button id="erBack" type="button">返回</button></div>
   </div>
